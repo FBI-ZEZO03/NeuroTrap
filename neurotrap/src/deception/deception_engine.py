@@ -99,7 +99,10 @@ class DeceptionEngine:
         Create a personalized honeypot environment for the given attacker profile.
         Returns within ~30 seconds (target from project spec).
         """
-        tier = profile.attacker_tier
+        # Score >= 90 attackers are the platform's most valuable data source —
+        # always give them the richest environment (more fake services to
+        # explore, more breadcrumbs to follow) regardless of classifier tier.
+        tier = "advanced_human" if profile.threat_score >= 90 else profile.attacker_tier
         template = ENV_TEMPLATES.get(tier, ENV_TEMPLATES["beginner"])
         cred_gen = CredentialGenerator(seed=hash(profile.src_ip) % (2**31))
 

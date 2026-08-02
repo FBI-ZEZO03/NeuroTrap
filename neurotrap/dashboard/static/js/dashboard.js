@@ -104,7 +104,7 @@ function initMap() {
 // persistent=true → permanent dot that stays on map; false → live-event pulse only
 function addMapMarker(lat, lon, srcIp, severity, intent, persistent) {
   if (!state.map || !lat || !lon) return;
-  const palette = { critical:'#ef4444', high:'#f59e0b', medium:'#8b5cf6', low:'#475569' };
+  const palette = { critical:'#e53935', high:'#ef5350', medium:'#b71c1c', low:'#707070' };
   const color   = palette[severity] || palette.low;
   const radius  = severity === 'critical' ? 8 : severity === 'high' ? 6 : 4;
 
@@ -117,7 +117,7 @@ function addMapMarker(lat, lon, srcIp, severity, intent, persistent) {
     }).addTo(state.map);
     dot.bindPopup(`
       <b style="color:${color}">${srcIp}</b><br/>
-      <span style="color:#94a3b8">${(intent || severity || '').replace(/_/g,' ')}</span>
+      <span style="color:#9e9e9e">${(intent || severity || '').replace(/_/g,' ')}</span>
     `);
     state.mapDots[srcIp] = dot;
   }
@@ -132,15 +132,15 @@ function addMapMarker(lat, lon, srcIp, severity, intent, persistent) {
 
 // ── Charts ────────────────────────────────────────────────────────────────────
 function initCharts() {
-  const gridColor  = 'rgba(255,255,255,0.04)';
-  const tickColor  = '#475569';
+  const gridColor  = 'rgba(255,82,82,0.04)';
+  const tickColor  = '#707070';
   const monoFont   = { family: 'JetBrains Mono', size: 10 };
 
   // Timeline
   const tlCtx = document.getElementById('timeline-chart').getContext('2d');
   const gradient = tlCtx.createLinearGradient(0, 0, 0, 200);
-  gradient.addColorStop(0, 'rgba(0,212,255,0.2)');
-  gradient.addColorStop(1, 'rgba(0,212,255,0)');
+  gradient.addColorStop(0, 'rgba(255,82,82,0.2)');
+  gradient.addColorStop(1, 'rgba(255,82,82,0)');
 
   state.timelineChart = new Chart(tlCtx, {
     type: 'line',
@@ -149,7 +149,7 @@ function initCharts() {
       datasets: [{
         label: 'Events/min',
         data: state.timelineBuckets,
-        borderColor: '#00d4ff',
+        borderColor: '#ff5252',
         backgroundColor: gradient,
         fill: true, tension: 0.4, pointRadius: 0,
         borderWidth: 1.5,
@@ -163,11 +163,11 @@ function initCharts() {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#0d1123',
-          borderColor: '#1e2540',
+          backgroundColor: '#0a0a0a',
+          borderColor: '#1a1a1a',
           borderWidth: 1,
-          titleColor: '#00d4ff',
-          bodyColor: '#e2e8f0',
+          titleColor: '#ff5252',
+          bodyColor: '#ffffff',
           titleFont: monoFont,
           bodyFont: monoFont,
         },
@@ -187,7 +187,7 @@ function initCharts() {
       labels: ['port_scan','brute_force','malware_upload','command_injection','lateral_movement','other'],
       datasets: [{
         data: [38, 29, 14, 10, 6, 3],
-        backgroundColor: ['#00d4ff','#8b5cf6','#ef4444','#f59e0b','#10b981','#334155'],
+        backgroundColor: ['#ff5252','#b71c1c','#e53935','#ef5350','#4caf50','#2a2a2a'],
         borderWidth: 0,
         hoverOffset: 6,
       }],
@@ -199,11 +199,11 @@ function initCharts() {
       plugins: {
         legend: {
           position: 'bottom',
-          labels: { color: '#64748b', font: { ...monoFont, size: 9 }, padding: 12, boxWidth: 8 },
+          labels: { color: '#8a8a8a', font: { ...monoFont, size: 9 }, padding: 12, boxWidth: 8 },
         },
         tooltip: {
-          backgroundColor: '#0d1123', borderColor: '#1e2540', borderWidth: 1,
-          titleColor: '#00d4ff', bodyColor: '#e2e8f0',
+          backgroundColor: '#0a0a0a', borderColor: '#1a1a1a', borderWidth: 1,
+          titleColor: '#ff5252', bodyColor: '#ffffff',
           titleFont: monoFont, bodyFont: monoFont,
         },
       },
@@ -337,7 +337,7 @@ async function fetchStats() {
       // Threat level
       const lvl = data.blocked_ips > 5 || data.active_sessions > 10 ? 'CRITICAL' :
                   data.active_sessions > 3 ? 'HIGH' : data.total_events > 0 ? 'MEDIUM' : 'LOW';
-      const lvlColors = { CRITICAL:'#ef4444', HIGH:'#f59e0b', MEDIUM:'#8b5cf6', LOW:'#10b981' };
+      const lvlColors = { CRITICAL:'#e53935', HIGH:'#ef5350', MEDIUM:'#b71c1c', LOW:'#4caf50' };
       const tlEl = document.getElementById('kpi-threat-level');
       tlEl.textContent = lvl;
       tlEl.style.color = lvlColors[lvl];
@@ -381,7 +381,7 @@ function renderAttackersTable(attackers) {
     const scoreClass = score >= 90 ? 'critical' : score >= 70 ? 'high' : score >= 40 ? 'medium' : 'low';
     const tier       = (a.attacker_tier || 'beginner').replace(' ', '_');
     const barWidth   = Math.min(score, 100).toFixed(0);
-    const barColor   = score >= 90 ? '#ef4444' : score >= 70 ? '#f59e0b' : score >= 40 ? '#8b5cf6' : '#475569';
+    const barColor   = score >= 90 ? '#e53935' : score >= 70 ? '#ef5350' : score >= 40 ? '#b71c1c' : '#707070';
     const lastSeen   = a.last_seen ? timeSince(a.last_seen) : '—';
 
     const tr = document.createElement('tr');
@@ -526,13 +526,13 @@ function drawGauge(score) {
   ctx.beginPath();
   ctx.arc(cx, cy, r, startA, endA);
   ctx.lineWidth = 14;
-  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.strokeStyle = 'rgba(255,82,82,0.05)';
   ctx.lineCap = 'round';
   ctx.stroke();
 
   if (score > 0) {
-    const color = score >= 90 ? '#ef4444' : score >= 70 ? '#f59e0b' : score >= 40 ? '#8b5cf6' : '#10b981';
-    const glow  = score >= 90 ? 'rgba(239,68,68,0.4)' : score >= 70 ? 'rgba(245,158,11,0.4)' : score >= 40 ? 'rgba(139,92,246,0.4)' : 'rgba(16,185,129,0.4)';
+    const color = score >= 90 ? '#e53935' : score >= 70 ? '#ef5350' : score >= 40 ? '#b71c1c' : '#4caf50';
+    const glow  = score >= 90 ? 'rgba(229,57,53,0.4)' : score >= 70 ? 'rgba(239,83,80,0.4)' : score >= 40 ? 'rgba(183,28,28,0.4)' : 'rgba(76,175,80,0.4)';
 
     ctx.shadowBlur = 12;
     ctx.shadowColor = glow;
@@ -550,14 +550,16 @@ function drawGauge(score) {
       const x1 = cx + (r - 18) * Math.cos(a), y1 = cy + (r - 18) * Math.sin(a);
       const x2 = cx + (r - 22) * Math.cos(a), y2 = cy + (r - 22) * Math.sin(a);
       ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
-      ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,82,82,0.15)'; ctx.lineWidth = 1; ctx.stroke();
     }
   }
 }
 
-async function blockIP() {
+// This is a deception platform — attackers are never blocked. This escalates
+// monitoring/capture instead (full capture, CBEE bait, digital twin).
+async function escalateIP() {
   if (!state.selectedIP) return;
-  if (!confirm(`Block ${state.selectedIP}?\nThis will add an iptables DROP rule.`)) return;
+  if (!confirm(`Escalate monitoring on ${state.selectedIP}? The attacker is never blocked or disconnected.`)) return;
   try {
     const res = await fetch('/api/response/block', {
       method: 'POST',
@@ -624,11 +626,11 @@ function renderCBEEProfiles(profiles) {
   el.innerHTML = '';
 
   const biasColors = {
-    curiosity_gap:    '#f59e0b',
-    confirmation_bias:'#8b5cf6',
-    sunk_cost:        '#10b981',
-    authority_signal: '#00d4ff',
-    scarcity_framing: '#ef4444',
+    curiosity_gap:    '#ef5350',
+    confirmation_bias:'#b71c1c',
+    sunk_cost:        '#4caf50',
+    authority_signal: '#ff5252',
+    scarcity_framing: '#e53935',
   };
   const biasLabels = {
     curiosity_gap:    'Curiosity Gap',
@@ -662,7 +664,7 @@ function renderCBEEProfiles(profiles) {
       </div>
       <div class="cbee-bars">${bars}</div>
       <div style="margin-top:8px;font-size:10px;color:var(--text-dim);font-family:var(--font-mono)">
-        Overall score: <b style="color:#f59e0b">${(p.overall||0).toFixed(1)}</b>
+        Overall score: <b style="color:#ef5350">${(p.overall||0).toFixed(1)}</b>
       </div>
     `;
     el.appendChild(card);
@@ -683,7 +685,7 @@ function renderCBEEInjections(injections) {
     card.className = 'cbee-injection-card';
     const ts = inj.created_at ? timeSince(inj.created_at) : '—';
     const assetCount = (inj.assets || []).length;
-    const biasColor = { authority_signal:'#00d4ff', curiosity_gap:'#f59e0b', sunk_cost:'#10b981', confirmation_bias:'#8b5cf6', scarcity_framing:'#ef4444' }[inj.bias_trigger] || '#64748b';
+    const biasColor = { authority_signal:'#ff5252', curiosity_gap:'#ef5350', sunk_cost:'#4caf50', confirmation_bias:'#b71c1c', scarcity_framing:'#e53935' }[inj.bias_trigger] || '#8a8a8a';
     card.innerHTML = `
       <div class="cbee-injection-header">
         <i class="fa-solid fa-syringe" style="color:${biasColor}"></i>
@@ -692,9 +694,9 @@ function renderCBEEInjections(injections) {
         <span style="margin-left:auto;color:var(--text-muted)">${ts}</span>
       </div>
       <div style="color:var(--text-dim)">
-        Score: <b style="color:#f59e0b">${(inj.bias_score||0).toFixed(1)}</b>
+        Score: <b style="color:#ef5350">${(inj.bias_score||0).toFixed(1)}</b>
         · Assets injected: <b style="color:var(--text)">${assetCount}</b>
-        · <span style="color:${inj.executed?'#10b981':'#64748b'}">${inj.executed?'Executed':'Pending'}</span>
+        · <span style="color:${inj.executed?'#4caf50':'#8a8a8a'}">${inj.executed?'Executed':'Pending'}</span>
       </div>
     `;
     el.appendChild(card);
@@ -733,20 +735,20 @@ async function gadcfGenerate() {
     _gadcfAssets = [...(data.assets || []), ..._gadcfAssets];
     renderGADCFAssets(_gadcfAssets);
     status.textContent = `✓ Generated ${data.count} assets (source: ${data.assets?.[0]?.source || 'template'})`;
-    status.style.color = '#10b981';
+    status.style.color = '#4caf50';
   } catch (e) {
     status.textContent = '✗ Generation failed';
-    status.style.color = '#ef4444';
+    status.style.color = '#e53935';
   }
   btn.disabled = false;
 }
 
 const ASSET_ICONS = {
-  env_file:    { icon: 'fa-file-shield',   color: '#ef4444', bg: 'rgba(239,68,68,0.1)' },
-  email_thread:{ icon: 'fa-envelope',      color: '#f59e0b', bg: 'rgba(245,158,11,0.1)' },
-  code_repo:   { icon: 'fa-code',          color: '#00d4ff', bg: 'rgba(0,212,255,0.1)' },
-  wiki_page:   { icon: 'fa-book',          color: '#8b5cf6', bg: 'rgba(139,92,246,0.1)' },
-  db_schema:   { icon: 'fa-database',      color: '#10b981', bg: 'rgba(16,185,129,0.1)' },
+  env_file:    { icon: 'fa-file-shield',   color: '#e53935', bg: 'rgba(229,57,53,0.1)' },
+  email_thread:{ icon: 'fa-envelope',      color: '#ef5350', bg: 'rgba(239,83,80,0.1)' },
+  code_repo:   { icon: 'fa-code',          color: '#ff5252', bg: 'rgba(255,82,82,0.1)' },
+  wiki_page:   { icon: 'fa-book',          color: '#b71c1c', bg: 'rgba(183,28,28,0.1)' },
+  db_schema:   { icon: 'fa-database',      color: '#4caf50', bg: 'rgba(76,175,80,0.1)' },
 };
 
 function renderGADCFAssets(assets) {
@@ -756,7 +758,7 @@ function renderGADCFAssets(assets) {
   if (!assets.length) { el.innerHTML = '<div class="feed-empty">No assets generated yet</div>'; return; }
 
   assets.slice(0, 20).forEach((a, i) => {
-    const meta = ASSET_ICONS[a.asset_type] || { icon:'fa-file', color:'#64748b', bg:'rgba(100,116,139,0.1)' };
+    const meta = ASSET_ICONS[a.asset_type] || { icon:'fa-file', color:'#8a8a8a', bg:'rgba(138,138,138,0.1)' };
     const isLLM = a.source === 'llm';
     const item = document.createElement('div');
     item.className = 'gadcf-asset-item';
@@ -767,7 +769,7 @@ function renderGADCFAssets(assets) {
         <div class="gadcf-asset-name">${a.filename || a.asset_type}</div>
         <div class="gadcf-asset-meta">${a.industry?.replace(/_/g,' ')} · ${a.attacker_intent?.replace(/_/g,' ')}</div>
       </div>
-      <span class="gadcf-source-tag" style="background:${isLLM?'rgba(0,212,255,0.15)':'rgba(100,116,139,0.15)'};color:${isLLM?'#00d4ff':'#64748b'}">${isLLM?'LLM':'TMPL'}</span>
+      <span class="gadcf-source-tag" style="background:${isLLM?'rgba(255,82,82,0.15)':'rgba(138,138,138,0.15)'};color:${isLLM?'#ff5252':'#8a8a8a'}">${isLLM?'LLM':'TMPL'}</span>
     `;
     el.appendChild(item);
   });
@@ -779,7 +781,7 @@ function previewAsset(asset, el) {
   document.getElementById('gadcf-preview-name').textContent = asset.filename || '';
   const preview = document.getElementById('gadcf-preview');
   preview.textContent = asset.content || '(no content)';
-  preview.style.color = '#e2e8f0';
+  preview.style.color = '#ffffff';
 }
 
 // ── FHIM ──────────────────────────────────────────────────────────────────────

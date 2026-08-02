@@ -65,7 +65,7 @@ function renderNodes(nodes) {
           <div class="fhim-node-stat-lbl">Samples</div>
         </div>
         <div class="fhim-node-stat">
-          <div class="fhim-node-stat-val" style="font-size:14px;color:${n.status==='synced'?'#10b981':'#64748b'}">${n.status}</div>
+          <div class="fhim-node-stat-val" style="font-size:14px;color:${n.status==='synced'?'#4caf50':'#8a8a8a'}">${n.status}</div>
           <div class="fhim-node-stat-lbl">Status</div>
         </div>
       </div>

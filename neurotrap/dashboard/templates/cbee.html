@@ -10,34 +10,34 @@
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --bg:#060810;--surface:#0d1123;--card:#111828;
-  --border:rgba(245,158,11,0.15);--border-dim:rgba(255,255,255,0.05);
-  --amber:#f59e0b;--amber-glow:rgba(245,158,11,0.2);
-  --red:#ef4444;--green:#10b981;--cyan:#00d4ff;--purple:#8b5cf6;
-  --text:#e2e8f0;--dim:#64748b;--muted:#334155;
+  --bg:#000000;--surface:#0a0a0a;--card:#1a1a1a;
+  --border:rgba(239,83,80,0.15);--border-dim:rgba(255,82,82,0.05);
+  --amber:#ef5350;--amber-glow:rgba(239,83,80,0.2);
+  --red:#e53935;--green:#4caf50;--cyan:#ff5252;--purple:#b71c1c;
+  --text:#ffffff;--dim:#8a8a8a;--muted:#2a2a2a;
   --mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;
 }
 html{scrollbar-gutter:stable}
 body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;line-height:1.5;min-height:100vh}
 ::-webkit-scrollbar{width:4px;height:4px}
-::-webkit-scrollbar-thumb{background:rgba(245,158,11,0.2);border-radius:4px}
+::-webkit-scrollbar-thumb{background:rgba(239,83,80,0.2);border-radius:4px}
 
 /* ── Grid bg ── */
 body::before{
   content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
-  background-image:linear-gradient(rgba(245,158,11,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(245,158,11,0.03) 1px,transparent 1px);
+  background-image:linear-gradient(rgba(239,83,80,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(239,83,80,0.03) 1px,transparent 1px);
   background-size:48px 48px;
 }
 body::after{
   content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:radial-gradient(ellipse 80% 40% at 50% 0%,rgba(245,158,11,0.05) 0%,transparent 70%);
+  background:radial-gradient(ellipse 80% 40% at 50% 0%,rgba(239,83,80,0.05) 0%,transparent 70%);
 }
 header,main,section,.page-body,.full-row{position:relative;z-index:1}
 
 /* ── Header ── */
 .page-header{
   height:62px;display:flex;align-items:center;gap:16px;padding:0 28px;
-  background:rgba(6,8,16,0.92);
+  background:rgba(0,0,0,0.92);
   border-bottom:1px solid var(--border);backdrop-filter:blur(16px);
   position:sticky;top:0;z-index:100;
 }
@@ -48,15 +48,15 @@ header,main,section,.page-body,.full-row{position:relative;z-index:1}
 .back-btn{
   display:flex;align-items:center;gap:7px;color:var(--dim);text-decoration:none;
   font-size:11px;font-weight:500;padding:5px 12px;border:1px solid var(--border-dim);
-  border-radius:5px;background:rgba(255,255,255,0.04);transition:all .2s;white-space:nowrap;
+  border-radius:5px;background:rgba(255,82,82,0.04);transition:all .2s;white-space:nowrap;
 }
-.back-btn:hover{color:var(--amber);border-color:rgba(245,158,11,0.4);}
+.back-btn:hover{color:var(--amber);border-color:rgba(239,83,80,0.4);}
 .header-brand{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
 .header-icon{
   width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;
-  font-size:17px;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.4);
+  font-size:17px;background:rgba(239,83,80,0.15);border:1px solid rgba(239,83,80,0.4);
   color:var(--amber);flex-shrink:0;
-  box-shadow:0 0 20px rgba(245,158,11,0.2);
+  box-shadow:0 0 20px rgba(239,83,80,0.2);
 }
 .header-title{font-size:14px;font-weight:700;color:var(--text)}
 .header-sub{font-size:10px;color:var(--dim);margin-top:1px}
@@ -65,14 +65,14 @@ header,main,section,.page-body,.full-row{position:relative;z-index:1}
 .live-badge{
   display:flex;align-items:center;gap:5px;font-size:9px;font-weight:700;
   letter-spacing:1.5px;color:var(--amber);font-family:var(--mono);
-  background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);
+  background:rgba(239,83,80,0.1);border:1px solid rgba(239,83,80,0.3);
   padding:3px 9px;border-radius:20px;
 }
 .live-dot{width:5px;height:5px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px var(--amber);animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
 
 /* ── KPI row ── */
-.kpi-row{display:flex;gap:1px;background:rgba(255,255,255,0.04);border-bottom:1px solid var(--border)}
+.kpi-row{display:flex;gap:1px;background:rgba(255,82,82,0.04);border-bottom:1px solid var(--border)}
 .kpi{
   flex:1;background:var(--surface);padding:14px 20px;display:flex;align-items:center;gap:14px;
   position:relative;overflow:hidden;transition:background .2s;cursor:default;
@@ -99,7 +99,7 @@ header,main,section,.page-body,.full-row{position:relative;z-index:1}
 
 /* ── Cards / panels ── */
 .card{
-  background:rgba(13,17,35,.85);backdrop-filter:blur(8px);
+  background:rgba(10,10,10,.85);backdrop-filter:blur(8px);
   border:1px solid var(--border);border-radius:10px;
   padding:18px;display:flex;flex-direction:column;gap:14px;
 }
@@ -117,20 +117,20 @@ header,main,section,.page-body,.full-row{position:relative;z-index:1}
   padding:16px;margin-bottom:10px;transition:border-color .2s,box-shadow .2s;
 }
 .profile-card:last-child{margin-bottom:0}
-.profile-card:hover{border-color:rgba(245,158,11,.4);box-shadow:0 0 24px rgba(245,158,11,.06)}
+.profile-card:hover{border-color:rgba(239,83,80,.4);box-shadow:0 0 24px rgba(239,83,80,.06)}
 .profile-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .profile-ip{color:var(--cyan);font-weight:700;font-family:var(--mono);font-size:14px}
 .profile-score{font-family:var(--mono);font-size:11px;color:var(--dim)}
 .dominant-tag{
   font-size:9px;font-weight:800;padding:3px 9px;border-radius:20px;
-  background:rgba(245,158,11,.15);color:var(--amber);
-  border:1px solid rgba(245,158,11,.35);text-transform:uppercase;letter-spacing:1px;
+  background:rgba(239,83,80,.15);color:var(--amber);
+  border:1px solid rgba(239,83,80,.35);text-transform:uppercase;letter-spacing:1px;
 }
 .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:7px}
 .bar-row:last-child{margin-bottom:0}
 .bar-label{font-size:10px;color:var(--dim);width:140px;flex-shrink:0;font-family:var(--mono)}
 .bar-label.dominant{color:var(--text);font-weight:600}
-.bar-track{flex:1;height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.bar-track{flex:1;height:5px;background:rgba(255,82,82,.05);border-radius:3px;overflow:hidden}
 .bar-fill{height:100%;border-radius:3px;transition:width .7s cubic-bezier(.4,0,.2,1)}
 .bar-val{font-size:10px;width:28px;text-align:right;font-family:var(--mono);color:var(--dim)}
 .profiles-scroll{overflow-y:auto;max-height:480px;padding-right:4px}
@@ -146,7 +146,7 @@ header,main,section,.page-body,.full-row{position:relative;z-index:1}
   font-size:11px;font-family:var(--mono);margin-bottom:6px;transition:border-color .2s;
 }
 .inj-card:last-child{margin-bottom:0}
-.inj-card:hover{border-color:rgba(239,68,68,.5)}
+.inj-card:hover{border-color:rgba(229,57,53,.5)}
 .inj-top{display:flex;align-items:center;gap:7px;margin-bottom:5px;flex-wrap:wrap}
 .inj-ip{color:var(--cyan);font-weight:700}
 .inj-tag{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:1px;padding:1px 7px;border-radius:10px}
@@ -164,35 +164,35 @@ header,main,section,.page-body,.full-row{position:relative;z-index:1}
   border-radius:6px;outline:none;resize:vertical;
   transition:border-color .2s;
 }
-.field textarea:focus,.field input:focus{border-color:rgba(245,158,11,.5)}
+.field textarea:focus,.field input:focus{border-color:rgba(239,83,80,.5)}
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .analyze-btn{
   display:flex;align-items:center;justify-content:center;gap:8px;
-  background:linear-gradient(135deg,rgba(245,158,11,.25),rgba(245,158,11,.1));
-  border:1px solid rgba(245,158,11,.5);color:var(--amber);
+  background:linear-gradient(135deg,rgba(239,83,80,.25),rgba(239,83,80,.1));
+  border:1px solid rgba(239,83,80,.5);color:var(--amber);
   padding:10px;font-family:var(--sans);font-size:13px;font-weight:700;
   cursor:pointer;border-radius:8px;width:100%;
   transition:background .2s,box-shadow .2s;
 }
-.analyze-btn:hover{background:rgba(245,158,11,.3);box-shadow:0 0 20px rgba(245,158,11,.2)}
+.analyze-btn:hover{background:rgba(239,83,80,.3);box-shadow:0 0 20px rgba(239,83,80,.2)}
 .analyze-btn:disabled{opacity:.5;cursor:not-allowed}
 .score-output{display:none;background:var(--bg);border:1px solid var(--border-dim);border-radius:8px;padding:14px}
 .score-output.show{display:flex;flex-direction:column;gap:7px}
 .s-row{display:flex;align-items:center;gap:10px;font-size:11px;font-family:var(--mono)}
 .s-label{width:140px;flex-shrink:0;color:var(--dim)}
 .s-label.dom{color:var(--text);font-weight:600}
-.s-track{flex:1;height:6px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.s-track{flex:1;height:6px;background:rgba(255,82,82,.05);border-radius:3px;overflow:hidden}
 .s-fill{height:100%;border-radius:3px}
 .s-val{width:28px;text-align:right;color:var(--dim);font-size:10px}
 
 /* ── Bias reference ── */
 .bias-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:4px}
 .bias-card{
-  background:var(--card);border:1px solid var(--bc,rgba(255,255,255,.08));
+  background:var(--card);border:1px solid var(--bc,rgba(255,82,82,.08));
   border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;
   transition:border-color .25s,box-shadow .25s;
 }
-.bias-card:hover{border-color:var(--bh,rgba(255,255,255,.2));box-shadow:0 4px 30px rgba(0,0,0,.3)}
+.bias-card:hover{border-color:var(--bh,rgba(255,82,82,.2));box-shadow:0 4px 30px rgba(0,0,0,.3)}
 .bias-icon{
   width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;
   font-size:18px;
@@ -201,15 +201,15 @@ header,main,section,.page-body,.full-row{position:relative;z-index:1}
 .bias-desc{font-size:11px;color:var(--dim);line-height:1.65;flex:1}
 .bias-triggers{
   font-size:10px;font-family:var(--mono);color:var(--muted);
-  padding-top:8px;border-top:1px solid rgba(255,255,255,.05);
+  padding-top:8px;border-top:1px solid rgba(255,82,82,.05);
 }
 .refresh-btn{
-  margin-left:auto;background:rgba(255,255,255,.04);border:1px solid var(--border-dim);
+  margin-left:auto;background:rgba(255,82,82,.04);border:1px solid var(--border-dim);
   color:var(--dim);padding:3px 10px;font-size:10px;font-family:var(--mono);
   cursor:pointer;border-radius:5px;display:flex;align-items:center;gap:5px;
   transition:all .2s;
 }
-.refresh-btn:hover{border-color:rgba(245,158,11,.4);color:var(--amber)}
+.refresh-btn:hover{border-color:rgba(239,83,80,.4);color:var(--amber)}
 </style>
 </head>
 <body>
@@ -230,21 +230,21 @@ header,main,section,.page-body,.full-row{position:relative;z-index:1}
 </header>
 
 <section class="kpi-row">
-  <div class="kpi" style="--kc:#f59e0b">
+  <div class="kpi" style="--kc:#ef5350">
     <div class="kpi-icon"><i class="fa-solid fa-users"></i></div>
     <div><div class="kpi-val" id="kpi-profiles">—</div><div class="kpi-lbl">Active Profiles</div></div>
   </div>
-  <div class="kpi" style="--kc:#ef4444">
+  <div class="kpi" style="--kc:#e53935">
     <div class="kpi-icon"><i class="fa-solid fa-syringe"></i></div>
     <div><div class="kpi-val" id="kpi-inj">—</div><div class="kpi-lbl">Bait Injections</div></div>
   </div>
-  <div class="kpi" style="--kc:#10b981">
+  <div class="kpi" style="--kc:#4caf50">
     <div class="kpi-icon"><i class="fa-solid fa-hourglass-half"></i></div>
-    <div><div class="kpi-val" id="kpi-dwell" style="color:#10b981">3–6×</div><div class="kpi-lbl">Dwell Time Increase</div></div>
+    <div><div class="kpi-val" id="kpi-dwell" style="color:#4caf50">3–6×</div><div class="kpi-lbl">Dwell Time Increase</div></div>
   </div>
-  <div class="kpi" style="--kc:#8b5cf6">
+  <div class="kpi" style="--kc:#b71c1c">
     <div class="kpi-icon"><i class="fa-solid fa-crosshairs"></i></div>
-    <div><div class="kpi-val" id="kpi-dominant" style="color:#8b5cf6">—</div><div class="kpi-lbl">Top Bias Trigger</div></div>
+    <div><div class="kpi-val" id="kpi-dominant" style="color:#b71c1c">—</div><div class="kpi-lbl">Top Bias Trigger</div></div>
   </div>
 </section>
 
@@ -259,7 +259,7 @@ header,main,section,.page-body,.full-row{position:relative;z-index:1}
         <button class="refresh-btn" onclick="loadAll()"><i class="fa-solid fa-rotate"></i> Refresh</button>
       </div>
       <div class="profiles-scroll" id="profiles-container">
-        <div class="empty-state"><i class="fa-solid fa-brain" style="font-size:28px;color:rgba(245,158,11,.25)"></i>Loading profiles…</div>
+        <div class="empty-state"><i class="fa-solid fa-brain" style="font-size:28px;color:rgba(239,83,80,.25)"></i>Loading profiles…</div>
       </div>
     </div>
   </div>
@@ -268,12 +268,12 @@ header,main,section,.page-body,.full-row{position:relative;z-index:1}
   <div class="right-col">
 
     <div class="card">
-      <div class="card-header" style="--amber:#ef4444">
-        <i class="fa-solid fa-syringe" style="color:#ef4444"></i>
+      <div class="card-header" style="--amber:#e53935">
+        <i class="fa-solid fa-syringe" style="color:#e53935"></i>
         Bait Injections
       </div>
       <div class="inj-scroll" id="inj-container">
-        <div class="empty-state" style="min-height:100px"><i class="fa-solid fa-syringe" style="font-size:20px;color:rgba(239,68,68,.2)"></i>No injections yet</div>
+        <div class="empty-state" style="min-height:100px"><i class="fa-solid fa-syringe" style="font-size:20px;color:rgba(229,57,53,.2)"></i>No injections yet</div>
       </div>
     </div>
 
@@ -307,33 +307,33 @@ header,main,section,.page-body,.full-row{position:relative;z-index:1}
       5 Bias Dimensions — Cialdini's Principles of Influence + MITRE ENGAGE Adversary Engagement
     </div>
     <div class="bias-grid">
-      <div class="bias-card" style="--bc:rgba(245,158,11,.3);--bh:rgba(245,158,11,.55)">
-        <div class="bias-icon" style="background:rgba(245,158,11,.15);color:#f59e0b"><i class="fa-solid fa-magnifying-glass"></i></div>
-        <div class="bias-name" style="color:#f59e0b">Curiosity Gap</div>
+      <div class="bias-card" style="--bc:rgba(239,83,80,.3);--bh:rgba(239,83,80,.55)">
+        <div class="bias-icon" style="background:rgba(239,83,80,.15);color:#ef5350"><i class="fa-solid fa-magnifying-glass"></i></div>
+        <div class="bias-name" style="color:#ef5350">Curiosity Gap</div>
         <div class="bias-desc">Incomplete secrets that compel completion. Truncated credentials, partial keys, and breadcrumb paths that lead deeper into the honeypot.</div>
         <div class="bias-triggers"><b>Signals:</b> find *.key · cat .env · ls /root</div>
       </div>
-      <div class="bias-card" style="--bc:rgba(139,92,246,.3);--bh:rgba(139,92,246,.55)">
-        <div class="bias-icon" style="background:rgba(139,92,246,.15);color:#8b5cf6"><i class="fa-solid fa-check-double"></i></div>
-        <div class="bias-name" style="color:#8b5cf6">Confirmation Bias</div>
+      <div class="bias-card" style="--bc:rgba(183,28,28,.3);--bh:rgba(183,28,28,.55)">
+        <div class="bias-icon" style="background:rgba(183,28,28,.15);color:#b71c1c"><i class="fa-solid fa-check-double"></i></div>
+        <div class="bias-name" style="color:#b71c1c">Confirmation Bias</div>
         <div class="bias-desc">Fake evidence matching attacker beliefs. If they expect a financial target, plant convincing financial data that confirms it.</div>
         <div class="bias-triggers"><b>Signals:</b> uname -a · cat /etc/os-release · whoami</div>
       </div>
-      <div class="bias-card" style="--bc:rgba(16,185,129,.3);--bh:rgba(16,185,129,.55)">
-        <div class="bias-icon" style="background:rgba(16,185,129,.15);color:#10b981"><i class="fa-solid fa-coins"></i></div>
-        <div class="bias-name" style="color:#10b981">Sunk Cost Trap</div>
+      <div class="bias-card" style="--bc:rgba(76,175,80,.3);--bh:rgba(76,175,80,.55)">
+        <div class="bias-icon" style="background:rgba(76,175,80,.15);color:#4caf50"><i class="fa-solid fa-coins"></i></div>
+        <div class="bias-name" style="color:#4caf50">Sunk Cost Trap</div>
         <div class="bias-desc">Reward early effort with small wins so attackers won't leave empty-handed — making them invest more time and reveal more infrastructure.</div>
         <div class="bias-triggers"><b>Signals:</b> wget · git clone · pip install</div>
       </div>
-      <div class="bias-card" style="--bc:rgba(0,212,255,.3);--bh:rgba(0,212,255,.55)">
-        <div class="bias-icon" style="background:rgba(0,212,255,.15);color:#00d4ff"><i class="fa-solid fa-user-tie"></i></div>
-        <div class="bias-name" style="color:#00d4ff">Authority Signals</div>
+      <div class="bias-card" style="--bc:rgba(255,82,82,.3);--bh:rgba(255,82,82,.55)">
+        <div class="bias-icon" style="background:rgba(255,82,82,.15);color:#ff5252"><i class="fa-solid fa-user-tie"></i></div>
+        <div class="bias-name" style="color:#ff5252">Authority Signals</div>
         <div class="bias-desc">Fabricated C-level memos, emergency admin credentials, and audit documents that demand immediate action and override caution.</div>
         <div class="bias-triggers"><b>Signals:</b> sudo · cat /etc/shadow · authorized_keys</div>
       </div>
-      <div class="bias-card" style="--bc:rgba(239,68,68,.3);--bh:rgba(239,68,68,.55)">
-        <div class="bias-icon" style="background:rgba(239,68,68,.15);color:#ef4444"><i class="fa-solid fa-hourglass-half"></i></div>
-        <div class="bias-name" style="color:#ef4444">Scarcity Framing</div>
+      <div class="bias-card" style="--bc:rgba(229,57,53,.3);--bh:rgba(229,57,53,.55)">
+        <div class="bias-icon" style="background:rgba(229,57,53,.15);color:#e53935"><i class="fa-solid fa-hourglass-half"></i></div>
+        <div class="bias-name" style="color:#e53935">Scarcity Framing</div>
         <div class="bias-desc">Urgency cues — "DELETE BEFORE AUDIT" files, countdown timestamps — trigger rushed, careless, identity-revealing behavior.</div>
         <div class="bias-triggers"><b>Signals:</b> crontab · nohup · screen · disown</div>
       </div>
@@ -342,7 +342,7 @@ header,main,section,.page-body,.full-row{position:relative;z-index:1}
 </div>
 
 <script>
-const BIAS_COLORS={curiosity_gap:'#f59e0b',confirmation_bias:'#8b5cf6',sunk_cost:'#10b981',authority_signal:'#00d4ff',scarcity_framing:'#ef4444'};
+const BIAS_COLORS={curiosity_gap:'#ef5350',confirmation_bias:'#b71c1c',sunk_cost:'#4caf50',authority_signal:'#ff5252',scarcity_framing:'#e53935'};
 const BIAS_LABELS={curiosity_gap:'Curiosity Gap',confirmation_bias:'Confirmation Bias',sunk_cost:'Sunk Cost Trap',authority_signal:'Authority Signals',scarcity_framing:'Scarcity Framing'};
 
 document.addEventListener('DOMContentLoaded',loadAll);
@@ -372,7 +372,7 @@ async function loadInjections(){
 
 function render(profiles){
   const el=document.getElementById('profiles-container');
-  if(!profiles.length){el.innerHTML='<div class="empty-state"><i class="fa-solid fa-brain" style="font-size:28px;color:rgba(245,158,11,.2)"></i>No active attacker sessions being analyzed</div>';return}
+  if(!profiles.length){el.innerHTML='<div class="empty-state"><i class="fa-solid fa-brain" style="font-size:28px;color:rgba(239,83,80,.2)"></i>No active attacker sessions being analyzed</div>';return}
   el.innerHTML='';
   profiles.forEach(p=>{
     const bars=Object.keys(BIAS_LABELS).map(k=>{
@@ -390,10 +390,10 @@ function renderInj(inj){
   if(!inj.length){el.innerHTML='<div class="empty-state" style="min-height:80px;font-size:11px;color:var(--muted)">No bait injections fired yet</div>';return}
   el.innerHTML='';
   inj.forEach(x=>{
-    const c=BIAS_COLORS[x.bias_trigger]||'#64748b';
+    const c=BIAS_COLORS[x.bias_trigger]||'#8a8a8a';
     const card=document.createElement('div');card.className='inj-card';
     card.style.borderLeftColor=c;
-    card.innerHTML=`<div class="inj-top"><i class="fa-solid fa-syringe" style="color:${c}"></i><span class="inj-ip">${x.src_ip}</span><span class="inj-tag" style="background:${c}22;color:${c};border:1px solid ${c}55">${(x.bias_trigger||'').replace(/_/g,' ')}</span><span class="inj-time">${ts(x.created_at)}</span></div><div class="inj-meta">Score: <b style="color:#f59e0b">${(x.bias_score||0).toFixed(1)}</b> · Assets: <b style="color:var(--text)">${(x.assets||[]).length}</b> · <span style="color:${x.executed?'#10b981':'#64748b'}">${x.executed?'✓ Injected':'Pending'}</span></div>`;
+    card.innerHTML=`<div class="inj-top"><i class="fa-solid fa-syringe" style="color:${c}"></i><span class="inj-ip">${x.src_ip}</span><span class="inj-tag" style="background:${c}22;color:${c};border:1px solid ${c}55">${(x.bias_trigger||'').replace(/_/g,' ')}</span><span class="inj-time">${ts(x.created_at)}</span></div><div class="inj-meta">Score: <b style="color:#ef5350">${(x.bias_score||0).toFixed(1)}</b> · Assets: <b style="color:var(--text)">${(x.assets||[]).length}</b> · <span style="color:${x.executed?'#4caf50':'#8a8a8a'}">${x.executed?'✓ Injected':'Pending'}</span></div>`;
     el.appendChild(card);
   });
 }
@@ -409,7 +409,7 @@ async function scoreSession(){
     try{const r=await fetch('/api/cbee/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({commands:cmds,duration_secs:dur,login_attempts:logins})});data=await r.json()}
     catch{data={curiosity_gap:72,confirmation_bias:38,sunk_cost:55,authority_signal:91,scarcity_framing:44,overall:60,dominant:'authority_signal'}}
     out.className='score-output show';
-    out.innerHTML=`<div style="display:flex;justify-content:space-between;margin-bottom:10px;align-items:center"><b>Bias Analysis</b><span style="font-family:var(--mono);color:var(--dim)">Overall: <b style="color:#f59e0b;font-size:16px">${(data.overall||0).toFixed(1)}</b></span></div>${Object.keys(BIAS_LABELS).map(k=>{const v=Math.round(data[k]||0),c=BIAS_COLORS[k],dom=k===data.dominant;return`<div class="s-row" style="${dom?'background:rgba(255,255,255,.03);padding:4px 6px;border-radius:5px':''}"><div class="s-label${dom?' dom':''}">${BIAS_LABELS[k]}${dom?' ★':''}</div><div class="s-track"><div class="s-fill" style="width:${v}%;background:${c};${dom?'box-shadow:0 0 8px '+c:''}"></div></div><div class="s-val" style="${dom?'color:'+c:''}">${v}</div></div>`}).join('')}<div style="margin-top:8px;font-size:11px;font-family:var(--mono);color:var(--dim)">Dominant: <b style="color:${BIAS_COLORS[data.dominant]}">${BIAS_LABELS[data.dominant]||data.dominant}</b></div>`;
+    out.innerHTML=`<div style="display:flex;justify-content:space-between;margin-bottom:10px;align-items:center"><b>Bias Analysis</b><span style="font-family:var(--mono);color:var(--dim)">Overall: <b style="color:#ef5350;font-size:16px">${(data.overall||0).toFixed(1)}</b></span></div>${Object.keys(BIAS_LABELS).map(k=>{const v=Math.round(data[k]||0),c=BIAS_COLORS[k],dom=k===data.dominant;return`<div class="s-row" style="${dom?'background:rgba(255,82,82,.03);padding:4px 6px;border-radius:5px':''}"><div class="s-label${dom?' dom':''}">${BIAS_LABELS[k]}${dom?' ★':''}</div><div class="s-track"><div class="s-fill" style="width:${v}%;background:${c};${dom?'box-shadow:0 0 8px '+c:''}"></div></div><div class="s-val" style="${dom?'color:'+c:''}">${v}</div></div>`}).join('')}<div style="margin-top:8px;font-size:11px;font-family:var(--mono);color:var(--dim)">Dominant: <b style="color:${BIAS_COLORS[data.dominant]}">${BIAS_LABELS[data.dominant]||data.dominant}</b></div>`;
   }catch(e){console.error(e)}
   btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-bolt"></i> Analyze Cognitive Bias';
 }

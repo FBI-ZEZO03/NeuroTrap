@@ -10,35 +10,35 @@
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --bg:#060810;--surface:#0d1123;--card:#111828;
-  --border:rgba(16,185,129,.15);--border-dim:rgba(255,255,255,.05);
-  --green:#10b981;--cyan:#00d4ff;--purple:#8b5cf6;--amber:#f59e0b;
-  --text:#e2e8f0;--dim:#64748b;--muted:#334155;
+  --bg:#000000;--surface:#0a0a0a;--card:#1a1a1a;
+  --border:rgba(76,175,80,.15);--border-dim:rgba(255,82,82,.05);
+  --green:#4caf50;--cyan:#ff5252;--purple:#b71c1c;--amber:#ef5350;
+  --text:#ffffff;--dim:#8a8a8a;--muted:#2a2a2a;
   --mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;
 }
 html{scrollbar-gutter:stable}
 body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;line-height:1.5;min-height:100vh}
-::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:rgba(16,185,129,.25);border-radius:4px}
-body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(16,185,129,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(16,185,129,.025) 1px,transparent 1px);background-size:48px 48px}
-body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 80% 40% at 50% 0%,rgba(16,185,129,.05) 0%,transparent 70%)}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:rgba(76,175,80,.25);border-radius:4px}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(76,175,80,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(76,175,80,.025) 1px,transparent 1px);background-size:48px 48px}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 80% 40% at 50% 0%,rgba(76,175,80,.05) 0%,transparent 70%)}
 header,section,.body,.full{position:relative;z-index:1}
 
 /* header */
-.ph{height:62px;display:flex;align-items:center;gap:16px;padding:0 28px;background:rgba(6,8,16,.92);border-bottom:1px solid var(--border);backdrop-filter:blur(16px);position:sticky;top:0;z-index:100}
+.ph{height:62px;display:flex;align-items:center;gap:16px;padding:0 28px;background:rgba(0,0,0,.92);border-bottom:1px solid var(--border);backdrop-filter:blur(16px);position:sticky;top:0;z-index:100}
 .ph::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--green),transparent);opacity:.6}
-.back{display:flex;align-items:center;gap:7px;color:var(--dim);text-decoration:none;font-size:11px;font-weight:500;padding:5px 12px;border:1px solid var(--border-dim);border-radius:5px;background:rgba(255,255,255,.04);transition:all .2s;white-space:nowrap}
-.back:hover{color:var(--green);border-color:rgba(16,185,129,.4)}
+.back{display:flex;align-items:center;gap:7px;color:var(--dim);text-decoration:none;font-size:11px;font-weight:500;padding:5px 12px;border:1px solid var(--border-dim);border-radius:5px;background:rgba(255,82,82,.04);transition:all .2s;white-space:nowrap}
+.back:hover{color:var(--green);border-color:rgba(76,175,80,.4)}
 .hbrand{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
-.hicon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:var(--green);flex-shrink:0;box-shadow:0 0 20px rgba(16,185,129,.2)}
+.hicon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(76,175,80,.15);border:1px solid rgba(76,175,80,.4);color:var(--green);flex-shrink:0;box-shadow:0 0 20px rgba(76,175,80,.2)}
 .htitle{font-size:14px;font-weight:700}
 .hsub{font-size:10px;color:var(--dim);margin-top:1px}
 .hright{display:flex;align-items:center;gap:12px;flex-shrink:0}
-.mesh-badge{display:flex;align-items:center;gap:6px;font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--green);font-family:var(--mono);background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);padding:4px 10px;border-radius:20px}
+.mesh-badge{display:flex;align-items:center;gap:6px;font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--green);font-family:var(--mono);background:rgba(76,175,80,.1);border:1px solid rgba(76,175,80,.3);padding:4px 10px;border-radius:20px}
 .ldot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
 
 /* kpi */
-.krow{display:flex;gap:1px;background:rgba(255,255,255,.04);border-bottom:1px solid var(--border)}
+.krow{display:flex;gap:1px;background:rgba(255,82,82,.04);border-bottom:1px solid var(--border)}
 .kpi{flex:1;background:var(--surface);padding:14px 20px;display:flex;align-items:center;gap:14px;position:relative;overflow:hidden;cursor:default;transition:background .2s}
 .kpi:hover{background:var(--card)}
 .kpi::after{content:'';position:absolute;bottom:0;left:0;height:2px;width:50%;background:var(--kc,var(--green));opacity:.5;border-radius:0 2px 2px 0}
@@ -47,30 +47,30 @@ header,section,.body,.full{position:relative;z-index:1}
 .kl{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-top:3px}
 
 /* privacy banner */
-.priv-banner{display:flex;align-items:center;gap:10px;padding:10px 28px;background:rgba(16,185,129,.06);border-bottom:1px solid rgba(16,185,129,.15);font-size:11.5px;position:relative;z-index:1}
+.priv-banner{display:flex;align-items:center;gap:10px;padding:10px 28px;background:rgba(76,175,80,.06);border-bottom:1px solid rgba(76,175,80,.15);font-size:11.5px;position:relative;z-index:1}
 .priv-banner i{color:var(--green);font-size:14px;flex-shrink:0}
 .priv-note{margin-left:auto;font-size:10px;color:var(--dim);font-family:var(--mono);flex-shrink:0}
 
 /* body */
 .body{display:grid;grid-template-columns:1fr 360px;gap:16px;padding:20px 28px}
-.card{background:rgba(13,17,35,.88);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.card{background:rgba(10,10,10,.88);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
 .ch{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;color:var(--dim);padding-bottom:12px;border-bottom:1px solid var(--border-dim)}
 .ch i{color:var(--green);font-size:12px}
 .right{display:flex;flex-direction:column;gap:16px}
-.rb{margin-left:auto;background:rgba(255,255,255,.04);border:1px solid var(--border-dim);color:var(--dim);padding:3px 10px;font-size:10px;font-family:var(--mono);cursor:pointer;border-radius:5px;display:flex;align-items:center;gap:5px;transition:all .2s}
-.rb:hover{border-color:rgba(16,185,129,.4);color:var(--green)}
+.rb{margin-left:auto;background:rgba(255,82,82,.04);border:1px solid var(--border-dim);color:var(--dim);padding:3px 10px;font-size:10px;font-family:var(--mono);cursor:pointer;border-radius:5px;display:flex;align-items:center;gap:5px;transition:all .2s}
+.rb:hover{border-color:rgba(76,175,80,.4);color:var(--green)}
 
 /* nodes grid */
 .nodes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .node-card{background:var(--card);border:1px solid var(--border-dim);border-radius:10px;padding:16px;transition:border-color .2s,box-shadow .2s}
-.node-card:hover{border-color:rgba(16,185,129,.4);box-shadow:0 0 24px rgba(16,185,129,.07)}
+.node-card:hover{border-color:rgba(76,175,80,.4);box-shadow:0 0 24px rgba(76,175,80,.07)}
 .nc-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .nc-flag{font-size:26px}
 .nc-name{font-weight:700;font-size:13px}
 .nc-id{font-family:var(--mono);font-size:10px;color:var(--dim)}
 .status-pill{margin-left:auto;font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:1px;flex-shrink:0}
-.status-pill.synced{background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.3)}
-.status-pill.idle{background:rgba(100,116,139,.1);color:#64748b;border:1px solid rgba(100,116,139,.2)}
+.status-pill.synced{background:rgba(76,175,80,.15);color:var(--green);border:1px solid rgba(76,175,80,.3)}
+.status-pill.idle{background:rgba(138,138,138,.1);color:#8a8a8a;border:1px solid rgba(138,138,138,.2)}
 .nc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .nc-stat{background:var(--bg);border-radius:7px;padding:8px 10px;text-align:center}
 .nc-stat-v{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--green)}
@@ -81,7 +81,7 @@ header,section,.body,.full{position:relative;z-index:1}
 .flow{display:flex;flex-direction:column;gap:0}
 .flow-step{display:flex;align-items:flex-start;gap:12px;padding:13px;background:var(--card);border:1px solid var(--border-dim);border-radius:8px}
 .flow-connector{display:flex;justify-content:center;color:var(--muted);padding:4px 0;font-size:12px}
-.fnum{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#060810}
+.fnum{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#000000}
 .ft{font-weight:600;font-size:12px;margin-bottom:3px}
 .fd{font-size:11px;color:var(--dim);line-height:1.5}
 
@@ -110,16 +110,16 @@ header,section,.body,.full{position:relative;z-index:1}
     </div>
   </div>
   <div class="hright">
-    <span style="font-size:11px;font-weight:600;color:#ef4444;display:flex;align-items:center;gap:3px"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i> Hard</span>
+    <span style="font-size:11px;font-weight:600;color:#e53935;display:flex;align-items:center;gap:3px"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i> Hard</span>
     <span class="mesh-badge"><span class="ldot"></span>MESH ACTIVE</span>
   </div>
 </header>
 
 <section class="krow">
-  <div class="kpi" style="--kc:#10b981"><div class="ki"><i class="fa-solid fa-circle-nodes"></i></div><div><div class="kv" id="kv-nodes">—</div><div class="kl">Active Nodes</div></div></div>
-  <div class="kpi" style="--kc:#00d4ff"><div class="ki"><i class="fa-solid fa-brain"></i></div><div><div class="kv" id="kv-f1" style="color:#00d4ff">—</div><div class="kl">Global F1 Score</div></div></div>
-  <div class="kpi" style="--kc:#8b5cf6"><div class="ki"><i class="fa-solid fa-database"></i></div><div><div class="kv" id="kv-samples" style="color:#8b5cf6">—</div><div class="kl">Total Samples</div></div></div>
-  <div class="kpi" style="--kc:#f59e0b"><div class="ki"><i class="fa-solid fa-lock"></i></div><div><div class="kv" style="color:#f59e0b">ε = 1.0</div><div class="kl">DP Epsilon</div></div></div>
+  <div class="kpi" style="--kc:#4caf50"><div class="ki"><i class="fa-solid fa-circle-nodes"></i></div><div><div class="kv" id="kv-nodes">—</div><div class="kl">Active Nodes</div></div></div>
+  <div class="kpi" style="--kc:#ff5252"><div class="ki"><i class="fa-solid fa-brain"></i></div><div><div class="kv" id="kv-f1" style="color:#ff5252">—</div><div class="kl">Global F1 Score</div></div></div>
+  <div class="kpi" style="--kc:#b71c1c"><div class="ki"><i class="fa-solid fa-database"></i></div><div><div class="kv" id="kv-samples" style="color:#b71c1c">—</div><div class="kl">Total Samples</div></div></div>
+  <div class="kpi" style="--kc:#ef5350"><div class="ki"><i class="fa-solid fa-lock"></i></div><div><div class="kv" style="color:#ef5350">ε = 1.0</div><div class="kl">DP Epsilon</div></div></div>
 </section>
 
 <div class="priv-banner">
@@ -148,22 +148,22 @@ header,section,.body,.full{position:relative;z-index:1}
       <div class="ch"><i class="fa-solid fa-diagram-project"></i> FedAvg Protocol</div>
       <div class="flow">
         <div class="flow-step">
-          <div class="fnum" style="background:linear-gradient(135deg,#10b981,#00d4ff)">1</div>
+          <div class="fnum" style="background:linear-gradient(135deg,#4caf50,#ff5252)">1</div>
           <div><div class="ft">Local Training</div><div class="fd">Each node trains on its own honeypot sessions. Raw data stays local — only gradient deltas computed.</div></div>
         </div>
         <div class="flow-connector"><i class="fa-solid fa-arrow-down"></i></div>
         <div class="flow-step">
-          <div class="fnum" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">2</div>
+          <div class="fnum" style="background:linear-gradient(135deg,#ef5350,#e53935)">2</div>
           <div><div class="ft">DP Noise Injection</div><div class="fd">Gaussian noise (ε=1.0) added to gradients before transmission. Individual data becomes mathematically unrecoverable.</div></div>
         </div>
         <div class="flow-connector"><i class="fa-solid fa-arrow-down"></i></div>
         <div class="flow-step">
-          <div class="fnum" style="background:linear-gradient(135deg,#8b5cf6,#00d4ff)">3</div>
+          <div class="fnum" style="background:linear-gradient(135deg,#b71c1c,#ff5252)">3</div>
           <div><div class="ft">FedAvg Aggregation</div><div class="fd">Server averages all deltas using weighted FedAvg. No single organization's data is recoverable from the aggregate.</div></div>
         </div>
         <div class="flow-connector"><i class="fa-solid fa-arrow-down"></i></div>
         <div class="flow-step">
-          <div class="fnum" style="background:linear-gradient(135deg,#10b981,#8b5cf6)">4</div>
+          <div class="fnum" style="background:linear-gradient(135deg,#4caf50,#b71c1c)">4</div>
           <div><div class="ft">Global Model Update</div><div class="fd">Improved weights distributed to all nodes. Every organization gets smarter from collective intelligence.</div></div>
         </div>
       </div>
@@ -219,7 +219,7 @@ function renderNodes(nodes){
   nodes.forEach(n=>{
     const flag=FLAGS[n.location]||'🌐',f1=((n.f1_score||0)*100).toFixed(1),last=ts(n.last_round);
     const card=document.createElement('div');card.className='node-card';
-    card.innerHTML=`<div class="nc-top"><span class="nc-flag">${flag}</span><div><div class="nc-name">${n.org_name}</div><div class="nc-id">${n.node_id}</div></div><span class="status-pill ${n.status}">${n.status}</span></div><div class="nc-stats"><div class="nc-stat"><div class="nc-stat-v">${f1}%</div><div class="nc-stat-l">Local F1</div></div><div class="nc-stat"><div class="nc-stat-v">${n.rounds_total||0}</div><div class="nc-stat-l">Rounds</div></div><div class="nc-stat"><div class="nc-stat-v" style="font-size:14px">${(n.samples_contributed||0).toLocaleString()}</div><div class="nc-stat-l">Samples</div></div><div class="nc-stat"><div class="nc-stat-v" style="font-size:14px;color:${n.status==='synced'?'#10b981':'#64748b'}">${n.status}</div><div class="nc-stat-l">Status</div></div></div><div class="nc-last"><i class="fa-regular fa-clock" style="margin-right:4px"></i>Last round: ${last} &nbsp;·&nbsp; ${n.location||'Unknown'}</div>`;
+    card.innerHTML=`<div class="nc-top"><span class="nc-flag">${flag}</span><div><div class="nc-name">${n.org_name}</div><div class="nc-id">${n.node_id}</div></div><span class="status-pill ${n.status}">${n.status}</span></div><div class="nc-stats"><div class="nc-stat"><div class="nc-stat-v">${f1}%</div><div class="nc-stat-l">Local F1</div></div><div class="nc-stat"><div class="nc-stat-v">${n.rounds_total||0}</div><div class="nc-stat-l">Rounds</div></div><div class="nc-stat"><div class="nc-stat-v" style="font-size:14px">${(n.samples_contributed||0).toLocaleString()}</div><div class="nc-stat-l">Samples</div></div><div class="nc-stat"><div class="nc-stat-v" style="font-size:14px;color:${n.status==='synced'?'#4caf50':'#8a8a8a'}">${n.status}</div><div class="nc-stat-l">Status</div></div></div><div class="nc-last"><i class="fa-regular fa-clock" style="margin-right:4px"></i>Last round: ${last} &nbsp;·&nbsp; ${n.location||'Unknown'}</div>`;
     el.appendChild(card);
   });
 }

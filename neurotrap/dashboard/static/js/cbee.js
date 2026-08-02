@@ -1,11 +1,11 @@
 'use strict';
 
 const BIAS_COLORS = {
-  curiosity_gap:    '#f59e0b',
-  confirmation_bias:'#8b5cf6',
-  sunk_cost:        '#10b981',
-  authority_signal: '#00d4ff',
-  scarcity_framing: '#ef4444',
+  curiosity_gap:    '#ef5350',
+  confirmation_bias:'#b71c1c',
+  sunk_cost:        '#4caf50',
+  authority_signal: '#ff5252',
+  scarcity_framing: '#e53935',
 };
 const BIAS_LABELS = {
   curiosity_gap:    'Curiosity Gap',
@@ -47,7 +47,7 @@ function renderProfiles(profiles) {
   const el = document.getElementById('profiles-container');
   if (!el) return;
   if (!profiles.length) {
-    el.innerHTML = '<div class="preview-placeholder" style="padding:40px"><i class="fa-solid fa-users" style="font-size:28px;color:rgba(245,158,11,0.3);display:block;margin-bottom:12px"></i>No active attacker sessions being analyzed</div>';
+    el.innerHTML = '<div class="preview-placeholder" style="padding:40px"><i class="fa-solid fa-users" style="font-size:28px;color:rgba(239,83,80,0.3);display:block;margin-bottom:12px"></i>No active attacker sessions being analyzed</div>';
     return;
   }
   el.innerHTML = '';
@@ -87,7 +87,7 @@ function renderInjections(injections) {
   injections.forEach(inj => {
     const card = document.createElement('div');
     card.className = 'injection-card';
-    const color = BIAS_COLORS[inj.bias_trigger] || '#64748b';
+    const color = BIAS_COLORS[inj.bias_trigger] || '#8a8a8a';
     const ts = inj.created_at ? timeSince(inj.created_at) : '—';
     card.innerHTML = `
       <div class="injection-header">
@@ -97,9 +97,9 @@ function renderInjections(injections) {
         <span style="margin-left:auto;color:var(--text-muted)">${ts}</span>
       </div>
       <div style="color:var(--text-dim)">
-        Score: <b style="color:#f59e0b">${(inj.bias_score||0).toFixed(1)}</b>
+        Score: <b style="color:#ef5350">${(inj.bias_score||0).toFixed(1)}</b>
         &nbsp;·&nbsp; Assets: <b style="color:var(--text)">${(inj.assets||[]).length}</b>
-        &nbsp;·&nbsp; <span style="color:${inj.executed?'#10b981':'#64748b'}">${inj.executed?'✓ Injected':'Pending'}</span>
+        &nbsp;·&nbsp; <span style="color:${inj.executed?'#4caf50':'#8a8a8a'}">${inj.executed?'✓ Injected':'Pending'}</span>
       </div>
     `;
     el.appendChild(card);
@@ -138,13 +138,13 @@ function renderScoreResult(data) {
   el.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
       <b style="font-size:13px">Bias Analysis Result</b>
-      <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim)">Overall: <b style="color:#f59e0b;font-size:14px">${(data.overall||0).toFixed(1)}</b></span>
+      <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim)">Overall: <b style="color:#ef5350;font-size:14px">${(data.overall||0).toFixed(1)}</b></span>
     </div>
     ${Object.keys(BIAS_LABELS).map(key => {
       const val = Math.round(data[key] || 0);
       const color = BIAS_COLORS[key];
       const isDom = key === data.dominant;
-      return `<div class="score-result-bar" style="${isDom?'background:rgba(255,255,255,0.03);padding:4px 6px;border-radius:4px':''}">
+      return `<div class="score-result-bar" style="${isDom?'background:rgba(255,82,82,0.03);padding:4px 6px;border-radius:4px':''}">
         <div class="score-result-label" style="${isDom?'color:var(--text);font-weight:700':''}">${BIAS_LABELS[key]}${isDom?' ★':''}</div>
         <div class="score-result-track"><div class="score-result-fill" style="width:${val}%;background:${color};${isDom?'box-shadow:0 0 8px '+color:''}"></div></div>
         <div class="score-result-val" style="${isDom?'color:'+color:''}">${val}</div>

@@ -74,6 +74,7 @@ app = Flask(
     template_folder=os.path.join(os.path.dirname(__file__), "../../dashboard/templates"),
     static_folder=os.path.join(os.path.dirname(__file__), "../../dashboard/static"),
 )
+_PROCESS_START = time.time()
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-secret-change-me")
 app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET", "dev-jwt-change-me")
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = 3600
@@ -313,15 +314,20 @@ def get_stats():
         active_sessions = len(list(recent_ips))
     except Exception:
         active_sessions = 0
-    blocked_ips = db["response_log"].count_documents(
-        {"action": {"$in": ["block_emergency", "isolate_alert"]}}
+    # Attackers under escalated monitoring — this platform never blocks IPs,
+    # it escalates capture/engagement instead. `blocked_ips` is kept as an
+    # alias of the same count for any older API consumers.
+    escalated_ips = db["response_log"].count_documents(
+        {"action": {"$in": ["escalate_monitoring", "deep_capture"]}}
     )
 
     return jsonify({
         "total_events": total_events,
         "active_sessions": active_sessions,
-        "blocked_ips": blocked_ips,
+        "escalated_ips": escalated_ips,
+        "blocked_ips": escalated_ips,
         "by_attack_type": stats,
+        "uptime_seconds": time.time() - _PROCESS_START,
     })
 
 
@@ -405,6 +411,189 @@ def get_attacker(src_ip: str):
     })
 
 
+# ── Global Threat Map feed ──────────────────────────────────────────────────────
+# Honeypot-only. No external threat feeds, no synthetic/simulated traffic —
+# every event returned here is a real row from `alert_events`, geo-enriched so
+# the frontend doesn't need to (and can't — ip-api.com is http:// and would be
+# blocked as mixed content from our https:// dashboard) call ip-api.com itself.
+
+NEUROTRAP_SERVER_IP = "13.140.144.118"
+_SERVER_GEO_CACHE: dict = {"data": None, "ts": 0}
+# Verified 2026-08 via ipapi.co (ip-api.com's own HTTPS-blocked free tier can't be
+# checked from every environment): 13.140.144.118 -> Contabo GmbH, Munich, Germany.
+# Used only if the live ip-api.com lookup below fails/is unreachable.
+_SERVER_GEO_FALLBACK = {
+    "lat": 48.1611, "lon": 11.5586, "country": "Germany", "country_code": "DE", "city": "Munich",
+}
+
+
+def _resolve_server_geo() -> dict:
+    """Geo-resolve NEUROTRAP_SERVER_IP once via ip-api.com/json, cached 24h.
+    On failure, returns the last known-good resolution, or a neutral fallback
+    location (never a fabricated attacker-side value) if none has ever succeeded.
+    """
+    now = time.time()
+    if _SERVER_GEO_CACHE["data"] is not None and (now - _SERVER_GEO_CACHE["ts"]) < 86400:
+        return _SERVER_GEO_CACHE["data"]
+    try:
+        req = urllib.request.Request(
+            f"http://ip-api.com/json/{NEUROTRAP_SERVER_IP}?fields=status,country,countryCode,city,lat,lon"
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            payload = _json.loads(resp.read())
+        if payload.get("status") == "success" and payload.get("lat") is not None:
+            geo = {
+                "lat": payload["lat"], "lon": payload["lon"],
+                "country": payload.get("country") or "Unknown",
+                "country_code": payload.get("countryCode") or "",
+                "city": payload.get("city") or "",
+            }
+            _SERVER_GEO_CACHE["data"] = geo
+            _SERVER_GEO_CACHE["ts"] = now
+            return geo
+    except Exception as exc:
+        logger.warning("Server GeoIP lookup failed: %s", exc)
+    return _SERVER_GEO_CACHE["data"] or _SERVER_GEO_FALLBACK
+
+
+# Country-name -> centroid, used as the PRIMARY geo-resolution path for the
+# threat map (not just a last-resort fallback). `attacker_profiles.country` is
+# already reliably populated by existing infra (same data the Threat Intel
+# page's IOC table shows) with no extra network call, so plotting by country
+# centroid keeps the map working even when ip-api.com is slow/rate-limited/
+# unreachable. Mirrors dashboard/static/js/threatmap-data.js's TMAP_COUNTRIES —
+# keep both in sync if you add/change an entry.
+_COUNTRY_COORDS = {
+    "Netherlands": (52.3, 4.7), "Poland": (52.0, 19.0), "Sweden": (62.0, 15.0),
+    "Germany": (51.0, 10.0), "Vietnam": (16.0, 108.0), "South Korea": (37.0, 127.5),
+    "United States": (39.8, -98.5), "China": (35.0, 105.0), "Lithuania": (55.0, 24.0),
+    "France": (46.0, 2.0), "Hong Kong": (22.3, 114.2), "Italy": (42.8, 12.5),
+    "Mexico": (23.6, -102.5), "United Kingdom": (54.0, -2.0), "Russia": (60.0, 90.0),
+    "India": (20.6, 79.0), "Brazil": (-14.2, -51.9), "Japan": (36.2, 138.2),
+    "Australia": (-25.3, 133.8), "Canada": (56.1, -106.3), "Indonesia": (-0.8, 113.9),
+    "Turkey": (39.0, 35.0), "Iran": (32.4, 53.7), "Colombia": (4.6, -74.1),
+    "Argentina": (-38.4, -63.6), "Egypt": (26.8, 30.8), "Thailand": (15.9, 100.9),
+    "Taiwan": (23.7, 121.0), "Singapore": (1.35, 103.8), "Malaysia": (4.2, 101.9),
+    "Philippines": (12.9, 121.8), "Pakistan": (30.4, 69.3), "Bangladesh": (23.7, 90.4),
+    "Nigeria": (9.1, 8.7), "South Africa": (-30.6, 22.9), "Kenya": (-0.02, 37.9),
+    "Israel": (31.0, 34.8), "United Arab Emirates": (23.4, 53.8), "Saudi Arabia": (23.9, 45.1),
+    "Ukraine": (48.4, 31.2), "Romania": (45.9, 25.0), "Bulgaria": (42.7, 25.5),
+    "Czechia": (49.8, 15.5), "Hungary": (47.2, 19.5), "Greece": (39.1, 21.8),
+    "Portugal": (39.4, -8.2), "Belgium": (50.5, 4.5), "Switzerland": (46.8, 8.2),
+    "Austria": (47.5, 14.6), "Ireland": (53.4, -8.2), "Finland": (61.9, 25.7),
+    "Norway": (60.5, 8.5), "Denmark": (56.3, 9.5), "Chile": (-35.7, -71.5),
+    "Peru": (-9.2, -75.0), "Venezuela": (6.4, -66.6), "Kazakhstan": (48.0, 66.9),
+    "Belarus": (53.7, 27.9), "Morocco": (31.8, -7.1), "Ghana": (7.9, -1.0),
+    "Iraq": (33.2, 43.7), "Jordan": (30.6, 36.2), "Sri Lanka": (7.9, 80.8),
+    "Nepal": (28.4, 84.1), "Myanmar": (21.9, 95.9), "Cambodia": (12.6, 105.0),
+    "Mongolia": (46.9, 103.8), "North Korea": (40.3, 127.5), "New Zealand": (-41.0, 174.9),
+    "Estonia": (58.6, 25.0), "Latvia": (56.9, 24.6), "Serbia": (44.0, 21.0),
+    "Croatia": (45.1, 15.2), "Slovakia": (48.7, 19.7), "Slovenia": (46.1, 14.8),
+    "Cuba": (21.5, -77.8), "Spain": (40.5, -3.7),
+}
+
+
+@app.route("/api/threatmap/feed", methods=["GET"])
+def threatmap_feed():
+    """Geo-enriched view of `alert_events` for the Global Threat Map.
+
+    This reads from the exact same collection that powers /api/events (Live
+    Events), /api/events/stats (Dashboard), and /api/honeypots — it does not
+    add, invent, or pull in any other data source. The only thing added here
+    that the raw alert_events documents don't have is lat/lon (geo-resolved
+    server-side, since the browser can't call ip-api.com directly over https).
+
+    Query params:
+      limit  — max events to return (default 50, max 200)
+      window — how many seconds back to look (default 120 for live tail;
+               the frontend passes 300/1800/3600/86400 for its time-window selector)
+    """
+    db = get_db()
+    limit = min(int(request.args.get("limit", 50)), 200)
+    window = min(int(request.args.get("window", 120)), 86400)
+    events_out: list[dict] = []
+    server_geo = _resolve_server_geo()
+
+    if db is not None:
+        try:
+            since = time.time() - window
+            raw = list(
+                db["alert_events"]
+                .find({"timestamp": {"$gte": since}}, {"_id": 0})
+                .sort("timestamp", -1)
+                .limit(limit)
+            )
+        except Exception:
+            raw = []
+
+        if raw:
+            ips = list({e["src_ip"] for e in raw if e.get("src_ip")})
+            geo_cache: dict = {}
+            try:
+                for p in db["attacker_profiles"].find(
+                    {"src_ip": {"$in": ips}},
+                    {"_id": 0, "src_ip": 1, "country": 1, "latitude": 1, "longitude": 1},
+                ):
+                    # Precise per-IP coords if we have them; otherwise fall back
+                    # to the country centroid immediately — no network call, no
+                    # dependency on ip-api.com being reachable right now.
+                    if p.get("latitude") is not None:
+                        geo_cache[p["src_ip"]] = {"country": p.get("country"),
+                                                   "latitude": p["latitude"], "longitude": p["longitude"]}
+                    elif p.get("country") in _COUNTRY_COORDS:
+                        lat, lon = _COUNTRY_COORDS[p["country"]]
+                        geo_cache[p["src_ip"]] = {"country": p["country"], "latitude": lat, "longitude": lon}
+            except Exception:
+                pass
+
+            # Only IPs with neither a cached country nor cached coords need a
+            # live lookup — normally a small minority (brand-new attackers).
+            missing = [ip for ip in ips if ip not in geo_cache]
+            if missing:
+                for ip, g in _resolve_geo(db, missing).items():
+                    if g.get("latitude") is not None:
+                        geo_cache[ip] = {"country": g.get("country"), "latitude": g["latitude"], "longitude": g["longitude"]}
+                    elif g.get("country") in _COUNTRY_COORDS:
+                        lat, lon = _COUNTRY_COORDS[g["country"]]
+                        geo_cache[ip] = {"country": g["country"], "latitude": lat, "longitude": lon}
+
+            for e in raw:
+                g = geo_cache.get(e.get("src_ip"))
+                if not g or g.get("latitude") is None:
+                    continue
+                events_out.append({
+                    "id": e.get("event_id") or f"{e.get('src_ip')}-{e.get('timestamp')}",
+                    "src_ip": e.get("src_ip"),
+                    "src_country": g.get("country") or "Unknown",
+                    "src_lat": g.get("latitude"),
+                    "src_lon": g.get("longitude"),
+                    "dst_country": server_geo["country"],
+                    "dst_country_code": server_geo["country_code"],
+                    "dst_lat": server_geo["lat"],
+                    "dst_lon": server_geo["lon"],
+                    "dst_port": e.get("dst_port"),
+                    "honeypot_source": e.get("honeypot_source"),
+                    "attack_type": e.get("attack_type", "unknown"),
+                    "severity": e.get("severity", "low"),
+                    "timestamp": e.get("timestamp"),
+                })
+
+    total_today = 0
+    try:
+        if db is not None:
+            day_start = time.time() - (time.time() % 86400)
+            total_today = db["alert_events"].count_documents({"timestamp": {"$gte": day_start}})
+    except Exception:
+        pass
+
+    return jsonify({
+        "mode": "honeypot" if events_out else "empty",
+        "events": events_out,
+        "total_today": total_today,
+        "server": server_geo,
+    })
+
+
 @app.route("/api/profiles/recalculate", methods=["POST"])
 @require_admin
 def recalculate_profiles():
@@ -432,32 +621,50 @@ def recalculate_profiles():
 
 @app.route("/api/response/block", methods=["POST"])
 @require_admin
-def manual_block():
+def manual_escalate():
+    """Manually escalate monitoring on an attacker IP. This is a deception
+    platform — we never block, drop, or disconnect attacker traffic. This
+    endpoint instead flags the IP for full-capture logging, fires an
+    immediate CBEE bait injection, and builds/refreshes its Digital Twin,
+    same as the automatic escalate_monitoring response tier."""
     data = request.get_json(silent=True) or {}
     src_ip = data.get("src_ip", "")
     if not src_ip:
         return jsonify({"error": "src_ip required"}), 400
 
-    import subprocess
-    try:
-        subprocess.run(
-            ["iptables", "-I", "INPUT", "-s", src_ip, "-j", "DROP"],
-            check=True, timeout=5, capture_output=True,
-        )
-        status = "blocked"
-    except Exception:
-        status = "mock_blocked"
-
     db = get_db()
     if db:
+        try:
+            db["attacker_profiles"].update_one(
+                {"src_ip": src_ip},
+                {"$set": {"capture_level": "full", "escalated_monitoring": True, "escalated_at": time.time()}},
+            )
+        except Exception:
+            pass
+        try:
+            from src.response.response_engine import ResponseEngine
+            engine = ResponseEngine(db)
+            engine._deploy_bait(src_ip)
+            engine._update_digital_twin(src_ip)
+        except Exception as exc:
+            logger.warning("Manual escalate enrichment failed for %s: %s", src_ip, exc)
         db["response_log"].insert_one({
-            "action": "manual_block",
+            "action": "escalate_monitoring",
             "src_ip": src_ip,
             "timestamp": time.time(),
             "actor": "admin",
+            "reason": "Manually escalated by an analyst via the dashboard — full capture, bait injection, and digital twin triggered.",
         })
 
-    return jsonify({"status": status, "src_ip": src_ip})
+    return jsonify({"status": "escalated", "src_ip": src_ip})
+
+
+_RESPONSE_REASONS = {
+    "escalate_monitoring": "Threat score >= 90 (highest value) — full PCAP capture, immediate CBEE bait injection, digital twin build, and analyst alert. Attacker is NOT blocked or disconnected.",
+    "deep_capture": "Threat score 70-89 (high) — routed toward a richer, more interactive deception environment and a digital twin build. No network action taken.",
+    "adaptive_delay": "Threat score 40-69 (elevated) — a small tuned network delay (never enough to cause a disconnect) plus a digital twin build.",
+    "log_only": "Threat score < 40 (low) — below the escalation threshold, logged for visibility only.",
+}
 
 
 @app.route("/api/response/log", methods=["GET"])
@@ -467,7 +674,14 @@ def get_response_log():
     if db is None:
         return jsonify({"log": []})
     cursor = db["response_log"].find({}, {"_id": 0}).sort("timestamp", -1).limit(100)
-    return jsonify({"log": list(cursor)})
+    log = list(cursor)
+    for entry in log:
+        if not entry.get("reason"):
+            entry["reason"] = _RESPONSE_REASONS.get(
+                entry.get("action"),
+                f"Action '{entry.get('action', 'unknown')}' recorded for threat score {entry.get('threat_score', '—')}.",
+            )
+    return jsonify({"log": log})
 
 
 # ── Deception environments API ────────────────────────────────────────────────
@@ -483,6 +697,19 @@ def get_environments():
     ).sort("created_at", -1).limit(50)
     envs = list(cursor)
     active_count = sum(1 for e in envs if e.get("is_active"))
+    for e in envs:
+        logged = len(e.get("engagement_log") or [])
+        if logged:
+            e["interaction_count"] = logged
+            continue
+        src_ip = e.get("src_ip")
+        since = e.get("created_at") or 0
+        try:
+            e["interaction_count"] = db["alert_events"].count_documents(
+                {"src_ip": src_ip, "timestamp": {"$gte": since}}
+            )
+        except Exception:
+            e["interaction_count"] = 0
     return jsonify({"environments": envs, "active_count": active_count, "total": len(envs)})
 
 
@@ -554,6 +781,7 @@ def get_honeypots():
     for sensor in HONEYPOT_SENSORS:
         hits = 0
         last_seen = None
+        history = [0] * 24
         if db is not None:
             try:
                 hits = db["alert_events"].count_documents({"dst_port": sensor["port"]})
@@ -564,9 +792,24 @@ def get_honeypots():
                 last_seen = latest.get("timestamp") if latest else None
             except Exception:
                 hits = 0
+            try:
+                day_ago = time.time() - 86400
+                recent = db["alert_events"].find(
+                    {"dst_port": sensor["port"], "timestamp": {"$gte": day_ago}},
+                    {"_id": 0, "timestamp": 1},
+                )
+                now = time.time()
+                for doc in recent:
+                    ts = doc.get("timestamp")
+                    if ts is None:
+                        continue
+                    bucket = min(23, max(0, int((now - ts) // 3600)))
+                    history[23 - bucket] += 1
+            except Exception:
+                pass
         total_hits += hits
         sensors.append({**sensor, "hits": hits, "last_seen": last_seen,
-                        "status": "online"})
+                        "status": "online", "history_24h": history})
 
     sessions = []
     if db is not None:
@@ -574,9 +817,14 @@ def get_honeypots():
             sessions = list(
                 db["cowrie_sessions"].find({}, {"_id": 0}).sort("start_time", -1).limit(50)
             )
-            unique_ips = {s.get("src_ip") for s in sessions if s.get("src_ip")}
         except Exception:
             sessions = []
+        try:
+            ports = [s["port"] for s in HONEYPOT_SENSORS]
+            ip_docs = db["alert_events"].find({"dst_port": {"$in": ports}}, {"_id": 0, "src_ip": 1})
+            unique_ips = {d.get("src_ip") for d in ip_docs if d.get("src_ip")}
+        except Exception:
+            unique_ips = {s.get("src_ip") for s in sessions if s.get("src_ip")}
 
     return jsonify({
         "sensors": sensors,
@@ -694,6 +942,29 @@ def score_session_bias():
         scorer = BiasScorer()
         profile = scorer.score(data)
         return jsonify(profile.to_dict())
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/cbee/deploy", methods=["POST"])
+@require_admin
+def deploy_bait_now():
+    """Fire a CBEE bait injection for one attacker immediately, instead of
+    waiting for CBEEEngine's next ~30s poll cycle. Used by the SOC Analyst
+    Triage Queue's "Deploy Bait" action."""
+    data = request.get_json(silent=True) or {}
+    src_ip = data.get("src_ip", "")
+    if not src_ip:
+        return jsonify({"error": "src_ip required"}), 400
+    db = get_db()
+    if db is None:
+        return jsonify({"error": "Database unavailable"}), 503
+    try:
+        from src.response.response_engine import ResponseEngine
+        before = db["cbee_injections"].count_documents({"src_ip": src_ip})
+        ResponseEngine(db)._deploy_bait(src_ip)
+        after = db["cbee_injections"].count_documents({"src_ip": src_ip})
+        return jsonify({"deployed": after > before, "src_ip": src_ip, "injection_count": after})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
@@ -1109,7 +1380,7 @@ def get_threat_intel():
                 "last_seen": p.get("last_seen", now),
                 "session_count": p.get("session_count", 0),
                 "ttp_count": len(p.get("ttps", [])),
-                "is_blocked": p.get("is_blocked", False),
+                "escalated_monitoring": p.get("escalated_monitoring", False),
                 "campaign_id": p.get("campaign_id", ""),
             })
     except Exception:

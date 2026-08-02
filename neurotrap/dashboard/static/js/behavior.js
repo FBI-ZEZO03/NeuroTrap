@@ -1,19 +1,19 @@
 'use strict';
 
 const INTENT_META = {
-  reconnaissance:        { label: 'Reconnaissance',     color: '#22d3ee', icon: 'fa-magnifying-glass' },
-  credential_harvesting: { label: 'Cred Harvesting',    color: '#f59e0b', icon: 'fa-key' },
-  malware_deployment:    { label: 'Malware Deployment', color: '#f43f5e', icon: 'fa-virus' },
-  lateral_movement:      { label: 'Lateral Movement',   color: '#a855f7', icon: 'fa-arrows-left-right' },
-  cryptomining:          { label: 'Cryptomining',       color: '#10b981', icon: 'fa-microchip' },
-  bot_enrollment:        { label: 'Bot Enrollment',     color: '#6366f1', icon: 'fa-robot' },
-  unknown:               { label: 'Unknown',            color: '#475569', icon: 'fa-question' },
+  reconnaissance:        { label: 'Reconnaissance',     color: '#ff5252', icon: 'fa-magnifying-glass' },
+  credential_harvesting: { label: 'Cred Harvesting',    color: '#ef5350', icon: 'fa-key' },
+  malware_deployment:    { label: 'Malware Deployment', color: '#e53935', icon: 'fa-virus' },
+  lateral_movement:      { label: 'Lateral Movement',   color: '#b71c1c', icon: 'fa-arrows-left-right' },
+  cryptomining:          { label: 'Cryptomining',       color: '#4caf50', icon: 'fa-microchip' },
+  bot_enrollment:        { label: 'Bot Enrollment',     color: '#e53935', icon: 'fa-robot' },
+  unknown:               { label: 'Unknown',            color: '#707070', icon: 'fa-question' },
 };
 
 const TIER_META = {
-  beginner:       { label: 'Beginner',       color: '#22d3ee', icon: 'fa-user',       desc: 'Opportunistic scanners, low skill' },
-  automated_bot:  { label: 'Automated Bot',  color: '#f59e0b', icon: 'fa-robot',      desc: 'Script-driven, high-volume attacks' },
-  advanced_human: { label: 'Advanced Human', color: '#f43f5e', icon: 'fa-user-ninja', desc: 'Skilled operator, targeted intrusion' },
+  beginner:       { label: 'Beginner',       color: '#ff5252', icon: 'fa-user',       desc: 'Opportunistic scanners, low skill' },
+  automated_bot:  { label: 'Automated Bot',  color: '#ef5350', icon: 'fa-robot',      desc: 'Script-driven, high-volume attacks' },
+  advanced_human: { label: 'Advanced Human', color: '#e53935', icon: 'fa-user-ninja', desc: 'Skilled operator, targeted intrusion' },
 };
 
 const BEH_ATTACK_ICONS = {
@@ -25,6 +25,7 @@ const BEH_ATTACK_ICONS = {
 
 let _behaviorAttackers = [];
 let _behaviorSort = { key: 'threat_score', dir: -1 };
+let _behTierFilter = null;
 
 /* ── Main loader ─────────────────────────────────────────────────────────── */
 
@@ -107,7 +108,12 @@ function renderIntentDist(attackers) {
   if (!el) return;
 
   const counts = {};
-  attackers.forEach(a => { const k = a.classified_intent || 'unknown'; counts[k] = (counts[k] || 0) + 1; });
+  const ipsByIntent = {};
+  attackers.forEach(a => {
+    const k = a.classified_intent || 'unknown';
+    counts[k] = (counts[k] || 0) + 1;
+    (ipsByIntent[k] = ipsByIntent[k] || []).push(a);
+  });
 
   const total  = attackers.length || 1;
   const sorted = Object.entries(INTENT_META)
@@ -117,7 +123,11 @@ function renderIntentDist(attackers) {
   el.innerHTML = sorted.map(({ k, meta, count }) => {
     const pct = Math.round((count / total) * 100);
     const dim = count === 0;
-    return `<div style="display:flex;align-items:center;gap:12px;margin-bottom:15px">
+    const topIps = (ipsByIntent[k] || [])
+      .sort((a, b) => (b.threat_score||0) - (a.threat_score||0))
+      .slice(0, 5).map(a => a.src_ip).join(', ') || 'none';
+    const tip = `${count} attacker${count!==1?'s':''} · top IPs: ${topIps}`;
+    return `<div title="${tip.replace(/"/g,'&quot;')}" style="display:flex;align-items:center;gap:12px;margin-bottom:15px;cursor:default">
       <div style="width:34px;height:34px;border-radius:9px;background:${meta.color}${dim?'0d':'1a'};border:1px solid ${meta.color}${dim?'22':'44'};display:flex;align-items:center;justify-content:center;flex-shrink:0">
         <i class="fa-solid ${meta.icon}" style="color:${dim?'var(--border-dim)':meta.color};font-size:13px"></i>
       </div>
@@ -128,7 +138,7 @@ function renderIntentDist(attackers) {
             ${count} <span style="font-size:10px;color:var(--text-muted);font-weight:400">${pct}%</span>
           </span>
         </div>
-        <div style="height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden">
+        <div style="height:5px;background:rgba(255,82,82,0.06);border-radius:3px;overflow:hidden">
           <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,${meta.color}66,${meta.color});border-radius:3px;transition:width .6s ease-out"></div>
         </div>
       </div>
@@ -150,7 +160,9 @@ function renderTierBreakdown(attackers) {
     const count = counts[k] || 0;
     const pct   = Math.round((count / total) * 100);
     const dim   = count === 0;
-    return `<div style="background:${meta.color}${dim?'08':'0e'};border:1px solid ${meta.color}${dim?'22':'33'};border-radius:10px;padding:14px 16px;margin-bottom:10px">
+    const active = _behTierFilter === k;
+    const ring  = active ? `;box-shadow:0 0 0 2px ${meta.color}` : '';
+    return `<div onclick="toggleBehTierFilter('${k}')" style="cursor:pointer;background:${meta.color}${dim?'08':'0e'};border:1px solid ${meta.color}${dim?'22':'33'};border-radius:10px;padding:14px 16px;margin-bottom:10px${ring}">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
         <div style="width:40px;height:40px;border-radius:10px;background:${meta.color}${dim?'0d':'1a'};border:1px solid ${meta.color}${dim?'22':'44'};display:flex;align-items:center;justify-content:center;flex-shrink:0">
           <i class="fa-solid ${meta.icon}" style="color:${dim?'var(--border-dim)':meta.color};font-size:16px"></i>
@@ -164,11 +176,17 @@ function renderTierBreakdown(attackers) {
           <div style="font-size:10px;color:var(--text-muted)">${pct}%</div>
         </div>
       </div>
-      <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden">
+      <div style="height:4px;background:rgba(255,82,82,0.06);border-radius:2px;overflow:hidden">
         <div style="height:100%;width:${pct}%;background:${meta.color};border-radius:2px;transition:width .6s ease-out"></div>
       </div>
     </div>`;
   }).join('');
+}
+
+function toggleBehTierFilter(tier) {
+  _behTierFilter = _behTierFilter === tier ? null : tier;
+  renderTierBreakdown(_behaviorAttackers);
+  renderBehaviorTable();
 }
 
 /* ── Attack Vectors ──────────────────────────────────────────────────────── */
@@ -184,7 +202,7 @@ function renderAttackVectors(byType) {
 
   const total  = byType.reduce((s, t) => s + (t.count || 0), 0) || 1;
   const max    = byType[0]?.count || 1;
-  const colors = ['#f43f5e','#f59e0b','#a855f7','#22d3ee','#10b981','#6366f1','#ec4899','#64748b'];
+  const colors = ['#e53935','#ef5350','#b71c1c','#ff5252','#4caf50','#e53935','#ff5252','#8a8a8a'];
 
   el.innerHTML = byType.map((t, i) => {
     const key    = t._id || t.type || 'unknown';
@@ -193,16 +211,29 @@ function renderAttackVectors(byType) {
     const color  = colors[i % colors.length];
     const icon   = BEH_ATTACK_ICONS[key] || 'fa-bolt';
     const label  = key.replace(/_/g, ' ');
-    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:13px">
+    return `<div onclick="filterEventsByVector('${key}')" title="Click to view ${label} events in Live Events" style="display:flex;align-items:center;gap:10px;margin-bottom:13px;cursor:pointer">
       <i class="fa-solid ${icon}" style="color:${color};width:14px;text-align:center;font-size:11px;flex-shrink:0"></i>
       <span style="font-size:11px;color:var(--text-primary);width:148px;text-transform:capitalize;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}</span>
-      <div style="flex:1;height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden">
+      <div style="flex:1;height:6px;background:rgba(255,82,82,0.06);border-radius:3px;overflow:hidden">
         <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,${color}55,${color});border-radius:3px;transition:width .5s"></div>
       </div>
       <span style="font-size:10px;color:${color};font-weight:700;font-family:var(--font-mono);width:44px;text-align:right;flex-shrink:0">${(t.count||0).toLocaleString()}</span>
       <span style="font-size:10px;color:var(--text-muted);width:28px;text-align:right;flex-shrink:0">${share}%</span>
     </div>`;
   }).join('');
+}
+
+function filterEventsByVector(attackType) {
+  const navEl = document.querySelector('[data-section="events"]');
+  if (typeof navigate === 'function') navigate('events', navEl);
+  const sel = document.getElementById('events-filter-type');
+  if (sel) {
+    if (![...sel.options].some(o => o.value === attackType)) {
+      sel.insertAdjacentHTML('beforeend', `<option value="${attackType}">${attackType.replace(/_/g,' ')}</option>`);
+    }
+    sel.value = attackType;
+  }
+  if (typeof applyEventsFilter === 'function') applyEventsFilter();
 }
 
 /* ── Top Commands ────────────────────────────────────────────────────────── */
@@ -246,19 +277,31 @@ function renderTopCommands(attackers) {
   el.innerHTML = sorted.map(([cmd, count], i) => {
     const pct   = Math.round((count / maxCount) * 100);
     const ips   = cmdToIPs[cmd]?.size || 0;
-    const color = i < 3 ? '#f43f5e' : i < 7 ? '#f59e0b' : '#475569';
+    const color = i < 3 ? '#e53935' : i < 7 ? '#ef5350' : '#707070';
     const trunc = cmd.length > 42 ? cmd.slice(0, 42) + '…' : cmd;
-    return `<div style="margin-bottom:10px" title="${cmd.replace(/"/g,'&quot;')}">
+    const cmdEsc = cmd.replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    return `<div style="margin-bottom:10px" title="${cmdEsc}">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-        <code style="font-family:var(--font-mono);font-size:10px;color:#10b981;background:rgba(16,185,129,0.08);padding:3px 8px;border-radius:4px;border:1px solid rgba(16,185,129,0.2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${trunc}</code>
+        <code style="font-family:var(--font-mono);font-size:10px;color:#4caf50;background:rgba(76,175,80,0.08);padding:3px 8px;border-radius:4px;border:1px solid rgba(76,175,80,0.2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${trunc}</code>
+        <button onclick="copyBehCommand(this,'${cmdEsc}')" title="Copy command" style="background:none;border:none;color:var(--text-muted);cursor:pointer;padding:2px 4px;flex-shrink:0"><i class="fa-regular fa-copy"></i></button>
         <span style="font-size:9px;color:var(--text-muted);flex-shrink:0">${ips} IP${ips!==1?'s':''}</span>
         <span style="font-size:11px;color:${color};font-weight:800;font-family:var(--font-mono);flex-shrink:0">${count}×</span>
       </div>
-      <div style="height:3px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden">
+      <div style="height:3px;background:rgba(255,82,82,0.06);border-radius:2px;overflow:hidden">
         <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,${color}55,${color});border-radius:2px;transition:width .5s"></div>
       </div>
     </div>`;
   }).join('');
+}
+
+function copyBehCommand(btn, cmd) {
+  const text = cmd.replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+  navigator.clipboard?.writeText(text).then(() => {
+    const icon = btn.querySelector('i');
+    icon.className = 'fa-solid fa-check';
+    btn.style.color = '#4caf50';
+    setTimeout(() => { icon.className = 'fa-regular fa-copy'; btn.style.color = ''; }, 1200);
+  });
 }
 
 /* ── Confidence Distribution ─────────────────────────────────────────────── */
@@ -284,7 +327,7 @@ function renderConfidenceDist(attackers) {
   }
 
   const maxB   = Math.max(...buckets, 1);
-  const colors = ['#475569','#64748b','#64748b','#6366f1','#6366f1','#a855f7','#f59e0b','#f59e0b','#10b981','#10b981'];
+  const colors = ['#707070','#8a8a8a','#8a8a8a','#e53935','#e53935','#b71c1c','#ef5350','#ef5350','#4caf50','#4caf50'];
   const labels = ['0','10','20','30','40','50','60','70','80','90'];
 
   // Summary stats
@@ -310,7 +353,7 @@ function renderConfidenceDist(attackers) {
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-dim)">
       <span style="font-size:11px;color:var(--text-muted)">${total.toLocaleString()} sessions analyzed</span>
-      <span style="font-size:11px;color:var(--text-muted)">Peak confidence bucket: <span style="color:#10b981;font-weight:600">${hiPct}</span></span>
+      <span style="font-size:11px;color:var(--text-muted)">Peak confidence bucket: <span style="color:#4caf50;font-weight:600">${hiPct}</span></span>
     </div>`;
 }
 
@@ -321,13 +364,17 @@ function renderBehaviorTable() {
   const countEl = document.getElementById('beh-table-count');
   if (!tbody) return;
 
-  const sorted = [..._behaviorAttackers].sort((a, b) => {
+  const filtered = _behTierFilter
+    ? _behaviorAttackers.filter(a => (a.attacker_tier || 'beginner') === _behTierFilter)
+    : _behaviorAttackers;
+
+  const sorted = [...filtered].sort((a, b) => {
     const av = _behSortVal(a, _behaviorSort.key);
     const bv = _behSortVal(b, _behaviorSort.key);
     return av < bv ? -_behaviorSort.dir : av > bv ? _behaviorSort.dir : 0;
   });
 
-  if (countEl) countEl.textContent = `${sorted.length} profiles`;
+  if (countEl) countEl.textContent = `${sorted.length} profiles${_behTierFilter ? ' · filtered by ' + _behTierFilter.replace(/_/g,' ') : ''}`;
 
   if (!sorted.length) {
     tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:28px">No profiles yet</td></tr>';
@@ -340,13 +387,13 @@ function renderBehaviorTable() {
     const iMeta  = INTENT_META[intent] || INTENT_META.unknown;
     const tMeta  = TIER_META[tier]     || TIER_META.beginner;
     const score  = a.threat_score || 0;
-    const sColor = score >= 70 ? '#f43f5e' : score >= 40 ? '#f59e0b' : '#64748b';
+    const sColor = score >= 70 ? '#e53935' : score >= 40 ? '#ef5350' : '#8a8a8a';
 
     const avgConf = a.avg_confidence || 0;
-    const cColor  = avgConf >= 0.8 ? '#10b981' : avgConf >= 0.5 ? '#f59e0b' : '#64748b';
+    const cColor  = avgConf >= 0.8 ? '#4caf50' : avgConf >= 0.5 ? '#ef5350' : '#8a8a8a';
 
     return `<tr onclick="openModal('${a.src_ip}')" style="cursor:pointer"
-        onmouseover="this.style.background='rgba(255,255,255,0.03)'"
+        onmouseover="this.style.background='rgba(255,82,82,0.03)'"
         onmouseout="this.style.background=''">
       <td style="font-family:var(--font-mono);color:var(--accent);border-left:3px solid ${iMeta.color}">${a.src_ip}</td>
       <td style="color:var(--text-muted)">${a.country || '—'}</td>
@@ -364,7 +411,7 @@ function renderBehaviorTable() {
       </td>
       <td>
         <div style="display:flex;align-items:center;gap:7px">
-          <div style="width:52px;height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden">
+          <div style="width:52px;height:4px;background:rgba(255,82,82,0.08);border-radius:2px;overflow:hidden">
             <div style="height:100%;width:${Math.round(avgConf*100)}%;background:${cColor};border-radius:2px"></div>
           </div>
           <span style="font-size:10px;color:${cColor};font-weight:700;font-family:var(--font-mono)">${(avgConf*100).toFixed(0)}%</span>
@@ -374,7 +421,7 @@ function renderBehaviorTable() {
       <td style="color:var(--text-primary);font-family:var(--font-mono)">${(a.total_commands||0).toLocaleString()}</td>
       <td>
         <span style="color:${sColor};font-weight:800;font-family:var(--font-mono)">${score.toFixed(1)}</span>
-        <div style="width:36px;height:3px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;display:inline-block;margin-left:6px;vertical-align:middle">
+        <div style="width:36px;height:3px;background:rgba(255,82,82,0.08);border-radius:2px;overflow:hidden;display:inline-block;margin-left:6px;vertical-align:middle">
           <div style="height:100%;width:${Math.round(score)}%;background:${sColor};border-radius:2px"></div>
         </div>
       </td>

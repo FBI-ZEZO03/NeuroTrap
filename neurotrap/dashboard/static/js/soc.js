@@ -8,23 +8,47 @@ state.socQueue = [];
 state.socSelected = null;
 
 const SOC_RISK = {
-  critical: {c:'#f43f5e', label:'CRITICAL'},
-  high:     {c:'#fb7185', label:'HIGH'},
-  elevated: {c:'#f59e0b', label:'ELEVATED'},
-  low:      {c:'#10b981', label:'LOW'},
+  critical: {c:'#ff1744', label:'CRITICAL'},
+  high:     {c:'#e53935', label:'HIGH'},
+  elevated: {c:'#ffc107', label:'ELEVATED'},
+  low:      {c:'#4caf50', label:'LOW'},
 };
+// This is a deception platform — we never block/isolate-to-disconnect an
+// attacker. Higher-risk actors get MORE engagement, not ejection.
 const SOC_ACTION = {
-  block:   {c:'#f43f5e', icon:'fa-ban',          label:'Block'},
-  isolate: {c:'#fb7185', icon:'fa-lock',         label:'Isolate'},
-  slow:    {c:'#f59e0b', icon:'fa-hourglass-half',label:'Slow'},
-  monitor: {c:'#10b981', icon:'fa-eye',          label:'Monitor'},
+  escalate:       {c:'#448AFF', icon:'fa-eye',             label:'Escalate Monitoring'},
+  deep_capture:   {c:'#E040FB', icon:'fa-layer-group',     label:'Deep Capture'},
+  adaptive_delay: {c:'#FFD600', icon:'fa-hourglass-half',  label:'Adaptive Delay'},
+  monitor:        {c:'#4caf50', icon:'fa-eye',             label:'Monitor'},
 };
+
+const SOC_CHAT_KEY = 'neurotrap_soc_chat_history';
+const SOC_DISMISSED_KEY = 'neurotrap_soc_dismissed_triage';
+
+function socLoadChatHistory(){
+  try { return JSON.parse(sessionStorage.getItem(SOC_CHAT_KEY) || '[]'); } catch { return []; }
+}
+function socSaveChatHistory(hist){
+  try { sessionStorage.setItem(SOC_CHAT_KEY, JSON.stringify(hist.slice(-100))); } catch {}
+}
+function socLoadDismissed(){
+  try { return new Set(JSON.parse(sessionStorage.getItem(SOC_DISMISSED_KEY) || '[]')); } catch { return new Set(); }
+}
+function socSaveDismissed(set){
+  try { sessionStorage.setItem(SOC_DISMISSED_KEY, JSON.stringify([...set])); } catch {}
+}
 
 async function loadSOC(){
   await Promise.all([socLoadSummary(), socLoadQueue()]);
   if (state.socQueue.length && !state.socSelected) socSelect(state.socQueue[0].src_ip);
-  if (!document.getElementById('soc-chat-log').childElementCount){
-    socPush('analyst', 'Hi — I\'m your AI SOC analyst. Ask about the top threats, a specific IP, or what to block.');
+  const log = document.getElementById('soc-chat-log');
+  if (log && !log.childElementCount){
+    const hist = socLoadChatHistory();
+    if (hist.length){
+      hist.forEach(m => socPush(m.who, m.text, false));
+    } else {
+      socPush('analyst', 'Hi — I\'m your AI SOC analyst. Ask about the top threats, a specific IP, or where to focus deception efforts.');
+    }
   }
 }
 
@@ -47,8 +71,8 @@ async function socLoadSummary(){
   setText('soc-kpi-reports', reps);
   const badge = document.getElementById('soc-llm-badge');
   if (badge){
-    if (s.llm_enabled){ badge.style.color = '#10b981'; badge.innerHTML = '<i class="fa-solid fa-circle" style="font-size:7px"></i> Anthropic LLM active'; }
-    else { badge.style.color = '#f59e0b'; badge.innerHTML = '<i class="fa-solid fa-circle" style="font-size:7px"></i> Heuristic mode (set ANTHROPIC_API_KEY)'; }
+    if (s.llm_enabled){ badge.style.color = '#4caf50'; badge.innerHTML = '<i class="fa-solid fa-circle" style="font-size:7px"></i> Anthropic LLM active'; }
+    else { badge.style.color = '#ef5350'; badge.innerHTML = '<i class="fa-solid fa-circle" style="font-size:7px"></i> Heuristic mode (set ANTHROPIC_API_KEY)'; }
   }
 }
 
@@ -60,22 +84,53 @@ async function socLoadQueue(){
 
 function socRenderQueue(){
   const el = document.getElementById('soc-queue'); if(!el) return;
-  if(!state.socQueue.length){ el.innerHTML = '<div style="color:var(--t4);text-align:center;padding:32px;font-size:12px">Queue empty — attack a honeypot, then Refresh.</div>'; return; }
-  el.innerHTML = state.socQueue.map(t=>{
+  const dismissed = socLoadDismissed();
+  const visible = state.socQueue.filter(t => !dismissed.has(t.src_ip));
+  if(!visible.length){ el.innerHTML = '<div style="color:var(--t4);text-align:center;padding:32px;font-size:12px">' + (state.socQueue.length ? 'All items reviewed.' : 'Queue empty — attack a honeypot, then Refresh.') + '</div>'; return; }
+  el.innerHTML = visible.map(t=>{
     const r = SOC_RISK[t.risk] || SOC_RISK.low;
     const a = SOC_ACTION[t.recommended_action] || SOC_ACTION.monitor;
-    const sel = state.socSelected===t.src_ip ? 'border-color:#a855f7;background:rgba(168,85,247,0.08)' : '';
-    return '<div onclick="socSelect(\'' + t.src_ip + '\')" style="cursor:pointer;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:8px;transition:.15s;' + sel + '">'
+    const sel = state.socSelected===t.src_ip ? 'border-color:#b71c1c;background:rgba(183,28,28,0.08)' : '';
+    const ip = t.src_ip;
+    return '<div onclick="socSelect(\'' + ip + '\')" style="cursor:pointer;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:8px;transition:.15s;' + sel + '">'
       + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">'
-      + '<span style="font-family:var(--mono);font-size:12px;font-weight:600;color:var(--t1)">' + t.src_ip + '</span>'
+      + '<span style="font-family:var(--mono);font-size:12px;font-weight:600;color:var(--t1)">' + ip + '</span>'
       + '<span style="margin-left:auto;font-size:9px;font-weight:700;letter-spacing:.5px;color:' + r.c + ';background:' + r.c + '1a;border:1px solid ' + r.c + '33;padding:2px 6px;border-radius:5px">' + r.label + '</span>'
       + '</div>'
-      + '<div style="display:flex;align-items:center;gap:6px;font-size:10px;color:var(--t3);margin-bottom:6px">'
-      + '<span>' + (t.intent||'unknown').replace(/_/g,' ') + '</span><span>·</span><span>score ' + t.threat_score + '</span></div>'
-      + '<div style="display:flex;align-items:center;gap:6px">'
-      + '<span style="font-size:10px;font-weight:700;color:' + a.c + '"><i class="fa-solid ' + a.icon + '"></i> ' + a.label + '</span>'
-      + '<span style="margin-left:auto;font-size:9px;color:var(--t4)">' + timeSince(t.last_seen) + '</span></div></div>';
+      + '<div style="display:flex;align-items:center;gap:6px;font-size:10px;color:var(--t3);margin-bottom:8px">'
+      + '<span>' + (t.intent||'unknown').replace(/_/g,' ') + '</span><span>·</span><span>score ' + t.threat_score + '</span>'
+      + '<span style="margin-left:auto;font-size:9px;color:var(--t4)">' + timeSince(t.last_seen) + '</span></div>'
+      + '<div style="display:flex;align-items:center;gap:6px;font-size:9px" onclick="event.stopPropagation()">'
+      + '<span style="font-weight:700;color:' + a.c + ';margin-right:auto"><i class="fa-solid ' + a.icon + '"></i> ' + a.label + '</span>'
+      + '<button class="soc-triage-btn" onclick="socEscalate(\'' + ip + '\')" title="Escalate monitoring"><i class="fa-solid fa-eye"></i></button>'
+      + '<button class="soc-triage-btn" onclick="socDeployBait(\'' + ip + '\')" title="Deploy bait"><i class="fa-solid fa-syringe"></i></button>'
+      + '<button class="soc-triage-btn" onclick="socAssignTwin(\'' + ip + '\')" title="Assign digital twin"><i class="fa-solid fa-clone"></i></button>'
+      + '<button class="soc-triage-btn" onclick="socDismiss(\'' + ip + '\')" title="Mark reviewed"><i class="fa-solid fa-check"></i></button>'
+      + '</div></div>';
   }).join('');
+}
+function socDismiss(ip){
+  const dismissed = socLoadDismissed();
+  dismissed.add(ip);
+  socSaveDismissed(dismissed);
+  socRenderQueue();
+}
+async function socEscalate(ip){
+  try { await fetch('/api/response/block', {method:'POST', headers:{'Content-Type':'application/json', ...AUTH.header()}, body:JSON.stringify({src_ip:ip})}); } catch {}
+  socPush('analyst', 'Escalated monitoring on ' + ip + ' — full capture, bait injection, and digital twin triggered.');
+}
+async function socDeployBait(ip){
+  try {
+    const r = await fetch('/api/cbee/deploy', {method:'POST', headers:{'Content-Type':'application/json', ...AUTH.header()}, body:JSON.stringify({src_ip:ip})});
+    const d = await r.json();
+    socPush('analyst', d.deployed ? 'Bait deployed to ' + ip + ' (injection #' + d.injection_count + ').' : 'No new bait deployed for ' + ip + ' — injection cap may already be reached.');
+  } catch { socPush('analyst', 'Bait deployment failed for ' + ip + '.'); }
+}
+async function socAssignTwin(ip){
+  try {
+    await fetch('/api/twin/build', {method:'POST', headers:{'Content-Type':'application/json', ...AUTH.header()}, body:JSON.stringify({src_ip:ip})});
+    socPush('analyst', 'Digital twin built/refreshed for ' + ip + '.');
+  } catch { socPush('analyst', 'Digital twin build failed for ' + ip + '.'); }
 }
 
 async function socSelect(ip){
@@ -97,14 +152,14 @@ function socRenderReport(r){
   const a = SOC_ACTION[r.recommended_action] || SOC_ACTION.monitor;
   const rk = SOC_RISK[r.risk] || SOC_RISK.low;
   const srcBadge = r.source==='anthropic'
-    ? '<span style="color:#10b981"><i class="fa-solid fa-robot"></i> Anthropic</span>'
-    : '<span style="color:#f59e0b"><i class="fa-solid fa-gears"></i> Heuristic</span>';
+    ? '<span style="color:#4caf50"><i class="fa-solid fa-robot"></i> Anthropic</span>'
+    : '<span style="color:#ef5350"><i class="fa-solid fa-gears"></i> Heuristic</span>';
   setText('soc-report-src', '');
   document.getElementById('soc-report-src').innerHTML = srcBadge;
   const banner = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">'
     + '<span style="font-size:11px;font-weight:700;color:' + rk.c + ';background:' + rk.c + '1a;border:1px solid ' + rk.c + '33;padding:4px 10px;border-radius:6px">' + rk.label + ' · ' + r.threat_score + '/100</span>'
     + '<span style="font-size:11px;font-weight:700;color:' + a.c + ';background:' + a.c + '1a;border:1px solid ' + a.c + '33;padding:4px 10px;border-radius:6px"><i class="fa-solid ' + a.icon + '"></i> ' + a.label + '</span>'
-    + '<button class="btn btn-sm btn-danger" style="margin-left:auto" onclick="socBlock(\'' + r.src_ip + '\')"><i class="fa-solid fa-ban"></i> Block ' + r.src_ip + '</button></div>';
+    + '<button class="btn btn-sm btn-primary" style="margin-left:auto" onclick="socEscalate(\'' + r.src_ip + '\')"><i class="fa-solid fa-eye"></i> Escalate Monitoring</button></div>';
   box.innerHTML = banner + '<div class="soc-md" style="font-size:12.5px;line-height:1.6;color:var(--t2)">' + socMarkdown(r.report_md) + '</div>';
 }
 
@@ -118,7 +173,7 @@ function socMarkdown(md){
     if(/^#{1,6}\s/.test(line)){
       if(inList){html+='</ul>';inList=false;}
       const txt = line.replace(/^#{1,6}\s/,'');
-      html += '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#d8b4fe;margin:14px 0 6px">' + inline(esc(txt)) + '</div>';
+      html += '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#ffcdd2;margin:14px 0 6px">' + inline(esc(txt)) + '</div>';
     } else if(/^[-*]\s/.test(line)){
       if(!inList){html+='<ul style="margin:4px 0 4px 18px;padding:0">';inList=true;}
       html += '<li style="margin:2px 0">' + inline(esc(line.replace(/^[-*]\s/,''))) + '</li>';
@@ -131,28 +186,39 @@ function socMarkdown(md){
   }
   if(inList) html+='</ul>';
   function inline(s){
-    return s.replace(/`([^`]+)`/g,'<code style="font-family:var(--mono);background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:4px;font-size:11px">$1</code>')
+    return s.replace(/`([^`]+)`/g,'<code style="font-family:var(--mono);background:rgba(255,82,82,0.06);padding:1px 5px;border-radius:4px;font-size:11px">$1</code>')
             .replace(/\*\*([^*]+)\*\*/g,'<strong style="color:var(--t1)">$1</strong>');
   }
   return html;
 }
 
-async function socBlock(ip){
-  try { await fetch('/api/response/block', {method:'POST', headers:{'Content-Type':'application/json', ...AUTH.header()}, body:JSON.stringify({src_ip:ip})}); } catch {}
-  socPush('analyst', 'Block action submitted for ' + ip + ' (logged to response engine).');
-}
-
 // ── Analyst chat ─────────────────────────────────────────────────────────────
-function socPush(who, text){
+function socPush(who, text, persist=true){
   const log = document.getElementById('soc-chat-log'); if(!log) return;
   const mine = who==='you';
   const bubble = document.createElement('div');
   bubble.style.cssText = 'max-width:85%;padding:8px 12px;border-radius:10px;font-size:12px;line-height:1.5;'
-    + (mine ? 'align-self:flex-end;background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.3);color:var(--t1)'
-            : 'align-self:flex-start;background:var(--bg3,rgba(255,255,255,0.04));border:1px solid var(--bd);color:var(--t2)');
-  bubble.innerHTML = (mine?'':'<i class="fa-solid fa-user-shield" style="color:#a855f7;margin-right:6px"></i>') + text;
+    + (mine ? 'align-self:flex-end;background:rgba(183,28,28,0.15);border:1px solid rgba(183,28,28,0.3);color:var(--t1)'
+            : 'align-self:flex-start;background:var(--bg3,rgba(255,82,82,0.04));border:1px solid var(--bd);color:var(--t2)');
+  bubble.innerHTML = (mine?'':'<i class="fa-solid fa-user-shield" style="color:#b71c1c;margin-right:6px"></i>') + text;
   log.appendChild(bubble);
   log.scrollTop = log.scrollHeight;
+  if (persist){
+    const hist = socLoadChatHistory();
+    hist.push({ who, text, ts: Date.now() });
+    socSaveChatHistory(hist);
+  }
+}
+
+function socQuickAction(kind){
+  const prompts = {
+    who_to_bait: 'Which attackers should I deploy bait to?',
+    deepest_session: 'Who has the deepest session?',
+    most_sophisticated: 'Which attacker is most sophisticated?',
+    deception_tactics: 'Recommend deception tactics for top threats',
+  };
+  const input = document.getElementById('soc-chat-input');
+  if (input) { input.value = prompts[kind] || ''; socAsk(); }
 }
 
 async function socAsk(){

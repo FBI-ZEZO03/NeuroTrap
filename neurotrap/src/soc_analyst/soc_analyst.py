@@ -5,7 +5,8 @@ An LLM-assisted analyst layer on top of the existing detection + behavior data.
 It does three SOC jobs over the captured `alert_events` and `attacker_profiles`:
 
   1. Auto-triage queue  — ranks active threat actors by risk and attaches a
-     verdict + recommended action (the project's log/slow/isolate/block matrix).
+     verdict + recommended engagement action (the project's log/adaptive-delay/
+     deep-capture/escalate matrix — this platform never blocks attackers).
   2. Incident reports   — per-attacker narrative: summary, observed MITRE TTPs,
      threat assessment, recommended actions (LLM-written, heuristic fallback).
   3. Analyst chat        — free-form Q&A grounded in the current SOC data.
@@ -23,16 +24,17 @@ from .llm_client import llm_complete, llm_available
 
 logger = logging.getLogger(__name__)
 
-# Threat-score → action matrix, aligned with the Response Engine thresholds
-# (40 / 70 / 90) documented in the project plan.
+# Threat-score → engagement matrix, aligned with the Response Engine thresholds
+# (40 / 70 / 90). This is a deception platform — attackers are never blocked;
+# higher scores mean more engagement/capture effort, not ejection.
 def _risk_band(score: float) -> tuple[str, str, str]:
     """Return (risk_label, recommended_action, one-line verdict)."""
     if score >= 90:
-        return ("critical", "block", "Active compromise attempt — block source and capture forensics")
+        return ("critical", "escalate", "Highest-value attacker — escalate monitoring, deploy bait, capture everything")
     if score >= 70:
-        return ("high", "isolate", "Hands-on intrusion — isolate session and alert on-call")
+        return ("high", "deep_capture", "Hands-on intrusion — route to a richer deception environment and build a digital twin")
     if score >= 40:
-        return ("elevated", "slow", "Automated exploitation — slow and redirect to a deeper honeypot")
+        return ("elevated", "adaptive_delay", "Automated exploitation — apply an adaptive delay and keep profiling")
     return ("low", "monitor", "Reconnaissance / low-signal noise — keep logging")
 
 
@@ -132,9 +134,15 @@ class SOCAnalyst:
             report_md = llm_complete(
                 system=(
                     "You are a senior SOC analyst writing a concise incident report from "
-                    "honeypot telemetry. Be specific, factual, and actionable. Use short "
-                    "Markdown sections: Summary, Attacker Profile, Observed TTPs, Threat "
-                    "Assessment, Recommended Actions. Do not invent data not present."
+                    "honeypot telemetry on a deception platform. This platform NEVER blocks, "
+                    "bans, or disconnects attackers — every attacker is valuable intelligence "
+                    "to keep engaged. Do not recommend blocking, banning, dropping, or rejecting "
+                    "the source under any circumstances; instead recommend engagement actions "
+                    "(escalating monitoring/capture depth, deploying CBEE bait, building/refreshing "
+                    "the digital twin, routing to a richer deception environment). Be specific, "
+                    "factual, and actionable. Use short Markdown sections: Summary, Attacker "
+                    "Profile, Observed TTPs, Threat Assessment, Recommended Actions. Do not invent "
+                    "data not present."
                 ),
                 user=self._report_context(src_ip, profile, events),
                 max_tokens=900,
@@ -217,9 +225,10 @@ class SOCAnalyst:
             f"{verdict}. The score reflects classifier confidence, breadth of mapped techniques, "
             f"and session persistence. Command samples:{sample or ' —'}\n\n"
             f"## Recommended Actions\n"
-            f"- **Primary:** `{action}` the source per the response matrix.\n"
-            f"- Preserve session PCAP/logs for forensic review.\n"
-            f"- Plant matching canary credentials and watch for reuse.\n\n"
+            f"- **Primary:** `{action}` per the engagement matrix — never block or disconnect this source.\n"
+            f"- Deploy CBEE bait tuned to the dominant cognitive bias and watch for engagement.\n"
+            f"- Keep the digital twin current to track kill-chain progression and predicted next moves.\n"
+            f"- Preserve full session PCAP/logs for intelligence review.\n\n"
             f"_Generated offline (heuristic). Configure ANTHROPIC_API_KEY for LLM-written narratives._"
         )
 
@@ -255,8 +264,12 @@ class SOCAnalyst:
                 f"intent={t['intent']} action={t['recommended_action']}" for t in triage)
             ans = llm_complete(
                 system=("You are an AI SOC analyst assistant for the NeuroTrap honeypot "
-                        "platform. Answer the analyst's question using ONLY the provided "
-                        "triage context. Be concise and concrete; if the data is "
+                        "deception platform. This platform NEVER blocks, bans, or disconnects "
+                        "attackers — every attacker is valuable intelligence. Never recommend "
+                        "blocking/banning/dropping a source; recommend engagement actions instead "
+                        "(escalate monitoring, deploy CBEE bait, build a digital twin, route to a "
+                        "richer deception environment). Answer the analyst's question using ONLY "
+                        "the provided triage context. Be concise and concrete; if the data is "
                         "insufficient, say so."),
                 user=f"{ctx}\n\nAnalyst question: {question}",
                 max_tokens=500,
@@ -284,9 +297,29 @@ class SOCAnalyst:
         if any(w in q for w in ("how many", "count", "number", "total")):
             crit = sum(1 for t in triage if t["risk"] in ("critical", "high"))
             return f"{len(triage)} actors in the queue; {crit} at high/critical risk."
-        if any(w in q for w in ("block", "action", "respond", "recommend", "do")):
+        if "bait" in q:
+            candidates = [t for t in triage if t["threat_score"] >= 30][:5]
+            if not candidates:
+                return "No attackers currently meet the score-30 bait threshold — bait deployment isn't worthwhile yet."
+            ips = ", ".join(f"{t['src_ip']} ({t['threat_score']}/100)" for t in candidates)
+            return f"Best bait-deployment candidates: {ips}. These score high enough that CBEE injections are likely to land."
+        if "deepest" in q or "session" in q:
+            deepest = max(triage, key=lambda t: t.get("session_count", 0))
+            return (f"{deepest['src_ip']} has the deepest engagement — {deepest.get('session_count', 0)} "
+                    f"session(s), {deepest['risk'].upper()} risk, intent {deepest['intent'].replace('_',' ')}.")
+        if "sophisticated" in q:
+            advanced = [t for t in triage if t["tier"] == "advanced_human"]
+            pool = advanced or triage
+            best = max(pool, key=lambda t: t["threat_score"])
+            return (f"{best['src_ip']} is the most sophisticated actor — tier {best['tier'].replace('_',' ')}, "
+                    f"score {best['threat_score']}/100, {best['ttp_count']} TTP(s) mapped.")
+        if "deception" in q or "tactic" in q:
+            top3 = triage[:3]
+            lines = "; ".join(f"{t['src_ip']} → {t['recommended_action'].replace('_',' ')}" for t in top3)
+            return f"Deception recommendations for top threats: {lines}. Pair with a bait injection matching each actor's dominant cognitive bias."
+        if any(w in q for w in ("action", "respond", "recommend", "do")):
             acts = ", ".join(f"{t['src_ip']}→{t['recommended_action']}" for t in triage[:5])
-            return f"Recommended actions (top 5): {acts}."
+            return f"Recommended engagement actions (top 5): {acts}."
         return (f"There are {len(triage)} actors under watch. Top threat: {top['src_ip']} "
                 f"({top['risk'].upper()}, score {top['threat_score']}). Ask about a specific IP "
                 f"for detail, or request an incident report.")
@@ -333,15 +366,15 @@ def _fmt_ts(ts) -> str:
 # Demo data used when no DB / no captured profiles exist, so the UI is never empty.
 _DEMO_TRIAGE = [
     {"src_ip": "91.234.56.78", "threat_score": 94.0, "risk": "critical",
-     "recommended_action": "block", "verdict": _risk_band(94)[2],
+     "recommended_action": "escalate", "verdict": _risk_band(94)[2],
      "intent": "malware_deployment", "tier": "advanced_human", "session_count": 5,
      "ttp_count": 4, "top_ttps": ["T1105", "T1059", "T1071", "T1486"], "last_seen": time.time() - 120},
     {"src_ip": "185.220.101.4", "threat_score": 76.0, "risk": "high",
-     "recommended_action": "isolate", "verdict": _risk_band(76)[2],
+     "recommended_action": "deep_capture", "verdict": _risk_band(76)[2],
      "intent": "credential_harvesting", "tier": "advanced_human", "session_count": 3,
      "ttp_count": 3, "top_ttps": ["T1110", "T1003", "T1078"], "last_seen": time.time() - 600},
     {"src_ip": "45.155.205.99", "threat_score": 52.0, "risk": "elevated",
-     "recommended_action": "slow", "verdict": _risk_band(52)[2],
+     "recommended_action": "adaptive_delay", "verdict": _risk_band(52)[2],
      "intent": "lateral_movement", "tier": "automated_bot", "session_count": 8,
      "ttp_count": 2, "top_ttps": ["T1021", "T1046"], "last_seen": time.time() - 1800},
     {"src_ip": "212.83.146.20", "threat_score": 21.0, "risk": "low",

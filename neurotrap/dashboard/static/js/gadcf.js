@@ -1,11 +1,11 @@
 'use strict';
 
 const ASSET_META = {
-  env_file:    { icon:'fa-file-shield',  color:'#ef4444', bg:'rgba(239,68,68,0.12)'    },
-  email_thread:{ icon:'fa-envelope',     color:'#f59e0b', bg:'rgba(245,158,11,0.12)'   },
-  code_repo:   { icon:'fa-code',         color:'#00d4ff', bg:'rgba(0,212,255,0.12)'    },
-  wiki_page:   { icon:'fa-book',         color:'#8b5cf6', bg:'rgba(139,92,246,0.12)'   },
-  db_schema:   { icon:'fa-database',     color:'#10b981', bg:'rgba(16,185,129,0.12)'   },
+  env_file:    { icon:'fa-file-shield',  color:'#e53935', bg:'rgba(229,57,53,0.12)'    },
+  email_thread:{ icon:'fa-envelope',     color:'#ef5350', bg:'rgba(239,83,80,0.12)'   },
+  code_repo:   { icon:'fa-code',         color:'#ff5252', bg:'rgba(255,82,82,0.12)'    },
+  wiki_page:   { icon:'fa-book',         color:'#b71c1c', bg:'rgba(183,28,28,0.12)'   },
+  db_schema:   { icon:'fa-database',     color:'#4caf50', bg:'rgba(76,175,80,0.12)'   },
 };
 
 let _assets = [];
@@ -47,7 +47,7 @@ async function loadAssets() {
   const hasLLM = _assets.some(a => a.source === 'llm');
   const llmEl = document.getElementById('kpi-llm-status');
   llmEl.textContent = hasLLM ? 'Ollama' : 'Templates';
-  llmEl.style.color  = hasLLM ? '#10b981' : '#64748b';
+  llmEl.style.color  = hasLLM ? '#4caf50' : '#8a8a8a';
 }
 
 async function generateAssets() {
@@ -71,13 +71,13 @@ async function generateAssets() {
       renderAssets(_assets);
       document.getElementById('kpi-assets-total').textContent = _assets.length;
       status.textContent = `✓ ${data.count} assets generated (${data.assets[0]?.source || 'template'})`;
-      status.style.color = '#10b981';
+      status.style.color = '#4caf50';
       // Auto-preview first asset
       if (data.assets[0]) selectAsset(data.assets[0], document.querySelector('.gadcf-asset-card'));
     }
   } catch (e) {
     status.textContent = '✗ Generation failed';
-    status.style.color = '#ef4444';
+    status.style.color = '#e53935';
   }
   btn.disabled = false;
   btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Asset Package';
@@ -89,12 +89,12 @@ function renderAssets(assets) {
   if (!el) return;
   count.textContent = `${assets.length} assets`;
   if (!assets.length) {
-    el.innerHTML = '<div class="preview-placeholder" style="padding:40px"><i class="fa-solid fa-folder-open" style="font-size:28px;color:rgba(139,92,246,0.3);display:block;margin-bottom:12px"></i>Generate a package to see assets here</div>';
+    el.innerHTML = '<div class="preview-placeholder" style="padding:40px"><i class="fa-solid fa-folder-open" style="font-size:28px;color:rgba(183,28,28,0.3);display:block;margin-bottom:12px"></i>Generate a package to see assets here</div>';
     return;
   }
   el.innerHTML = '';
   assets.slice(0, 30).forEach(a => {
-    const meta  = ASSET_META[a.asset_type] || { icon:'fa-file', color:'#64748b', bg:'rgba(100,116,139,0.1)' };
+    const meta  = ASSET_META[a.asset_type] || { icon:'fa-file', color:'#8a8a8a', bg:'rgba(138,138,138,0.1)' };
     const isLLM = a.source === 'llm';
     const card  = document.createElement('div');
     card.className = 'gadcf-asset-card';
@@ -107,7 +107,7 @@ function renderAssets(assets) {
         <div class="gadcf-asset-card-name">${a.filename || a.asset_type}</div>
         <div class="gadcf-asset-card-meta">${(a.industry||'').replace(/_/g,' ')} · ${(a.attacker_intent||'').replace(/_/g,' ')}</div>
       </div>
-      <span class="gadcf-source-pill" style="background:${isLLM?'rgba(16,185,129,0.15)':'rgba(100,116,139,0.12)'};color:${isLLM?'#10b981':'#64748b'}">${isLLM?'LLM':'TMPL'}</span>
+      <span class="gadcf-source-pill" style="background:${isLLM?'rgba(76,175,80,0.15)':'rgba(138,138,138,0.12)'};color:${isLLM?'#4caf50':'#8a8a8a'}">${isLLM?'LLM':'TMPL'}</span>
     `;
     el.appendChild(card);
   });
@@ -119,18 +119,18 @@ function selectAsset(asset, cardEl) {
   document.getElementById('preview-filename').textContent = asset.filename || '';
   const area = document.getElementById('gadcf-preview-area');
   area.textContent = asset.content || '(no content)';
-  area.style.color  = '#e2e8f0';
+  area.style.color  = '#ffffff';
   // Syntax highlighting hint — just color keywords
   highlightPreview(area, asset.asset_type);
 }
 
 function highlightPreview(el, assetType) {
   if (assetType === 'env_file') {
-    el.innerHTML = el.textContent.replace(/^(#.*)$/gm, '<span style="color:#475569">$1</span>')
-      .replace(/^([A-Z_]+)(=)/gm, '<span style="color:#f59e0b">$1</span><span style="color:#64748b">$2</span>');
+    el.innerHTML = el.textContent.replace(/^(#.*)$/gm, '<span style="color:#707070">$1</span>')
+      .replace(/^([A-Z_]+)(=)/gm, '<span style="color:#ef5350">$1</span><span style="color:#8a8a8a">$2</span>');
   } else if (assetType === 'code_repo') {
-    el.innerHTML = el.textContent.replace(/(#.*)/g, '<span style="color:#475569">$1</span>')
-      .replace(/(".*?")/g, '<span style="color:#10b981">$1</span>');
+    el.innerHTML = el.textContent.replace(/(#.*)/g, '<span style="color:#707070">$1</span>')
+      .replace(/(".*?")/g, '<span style="color:#4caf50">$1</span>');
   }
 }
 

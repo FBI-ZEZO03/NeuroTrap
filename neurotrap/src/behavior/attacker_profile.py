@@ -223,7 +223,7 @@ class ProfileStore:
             for ts_field in ("first_seen", "last_seen"):
                 if not isinstance(doc.get(ts_field), (int, float)):
                     doc[ts_field] = time.time()
-            return AttackerProfile(**doc)
+            return AttackerProfile(**{k: v for k, v in doc.items() if k in AttackerProfile.__dataclass_fields__})
         return AttackerProfile(src_ip=src_ip)
 
     def save(self, profile: AttackerProfile):
