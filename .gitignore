@@ -1,5 +1,7 @@
-# Agent config (local settings only, not planning docs)
+# Agent config / AI planning docs (not part of the shipped project)
 .claude/
+CLAUDE.md
+PROMPT.md
 
 # OS
 .DS_Store
