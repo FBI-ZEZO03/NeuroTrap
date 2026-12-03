@@ -1,18 +1,5 @@
-# Office planning docs
-*.docx
-*.docx.bak
-*.pptx
-*.xlsx
-
-# Agent config / planning docs (not part of the shipped project)
+# Agent config (local settings only, not planning docs)
 .claude/
-CLAUDE.md
-PROMPT.md
-CHECKLIST.md
-ACCEPTANCE_CHECKLIST.md
-docs/
-Documentation/
-generate_docx.py
 
 # OS
 .DS_Store
